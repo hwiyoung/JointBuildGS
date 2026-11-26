@@ -1,0 +1,42 @@
+{
+ "at": "2026-11-27T01:16:51+09:00",
+ "scientific_verdict": null,
+ "config_sha256": "1dc7dbc1eb40027bc555ff9ffcf4cbd0425f9ef341fd4d0ec7cdc46a8d7211d2",
+ "m3c2_step1": {
+  "LoD2": {
+   "unfilled_equal_plan4_v2": true,
+   "unfilled_diff_area": 0.0,
+   "filled_equal_2_1": true,
+   "filled_diff_area": 0.0
+  },
+  "ALS": {
+   "unfilled_equal_plan4_v2": false,
+   "unfilled_diff_area": 6.17174183091862,
+   "filled_equal_2_1": false,
+   "filled_diff_area": 9.029741769724527
+  }
+ },
+ "vis2_pixels_equal_step2": {
+  "LoD2": {
+   "pixels": true,
+   "pass_pixels": 12136851,
+   "step2_pass_pixels": 12136851
+  },
+  "ALS": {
+   "pixels": true,
+   "pass_pixels": 2767473,
+   "step2_pass_pixels": 2767473
+  }
+ },
+ "old_criterion_reproduced": {
+  "LoD2": {
+   "route1_equal_stored": true,
+   "starts": 30514821
+  },
+  "ALS": {
+   "route1_equal_stored": true,
+   "starts": 3913863
+  }
+ },
+ "seconds": 1468.4387145088986
+}

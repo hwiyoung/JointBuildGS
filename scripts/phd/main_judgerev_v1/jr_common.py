@@ -95,3 +95,35 @@ def fuse(starts, owner, N, tag):
     subprocess.run([str(VBIN), 'fuse', str(VIS/'cams.bin'), str(VIS/'maps.txt'), str(VIS/'overlap.bin'), str(sb), str(len(us)), str(ob)], check=True, env=dict(os.environ, OMP_NUM_THREADS='30'), stderr=subprocess.DEVNULL)
     R = np.fromfile(ob, '<i4').reshape(-1, 3); sb.unlink(); ob.unlink(); cons = (R[inv, 0] == 1).astype(float)
     return np.bincount(owner, weights=cons, minlength=N), np.bincount(owner, minlength=N), len(us)
+# ---- 덧붙임 1: 한 M3C2 연산 (①·ⓐ 모두 이 함수만 부름)
+SAME_, DIFF_, CMP_NONE, REF_NONE, L_NONE = 0, 1, 2, 3, 4
+M3C2_NAMES = {0: '같다', 1: '다르다', 2: '비교 자료 값 없음', 3: '기준 자료 값 없음', 4: '한계 없음'}
+def m3c2_position_points(cyl_n, cyl_mean, min_points=4):
+    """점 자료의 위치: 원통 안 점들의 평균 법선 거리, 점 4개 미만이면 값 없음(NaN)."""
+    return np.where(np.asarray(cyl_n) >= min_points, cyl_mean, np.nan)
+def m3c2_position_face(axis_hit_s):
+    """면 자료(LoD2 면, 항공 LiDAR 면 = 패치 정사각형)의 위치: 원통 축과 면의 교점까지 법선 거리(점 수 조건 없음), 교점 없으면 NaN."""
+    return np.asarray(axis_hit_s, float)
+def m3c2(pos_ref, pos_cmp, uM, sP, sW, r):
+    """d = 비교 − 기준, L = 1.96(√(u_M² + σ_P² + σ_W²) + |r|). 결과: 0 같다, 1 다르다, 2 비교 값 없음, 3 기준 값 없음, 4 한계 없음."""
+    pos_ref, pos_cmp = np.asarray(pos_ref, float), np.asarray(pos_cmp, float); d = pos_cmp - pos_ref
+    L = 1.96*(np.sqrt(np.asarray(uM, float)**2 + np.asarray(sP, float)**2 + np.asarray(sW, float)**2) + np.abs(np.asarray(r, float)))
+    res = np.full(len(d), L_NONE, np.int8); res[~np.isfinite(pos_cmp)] = CMP_NONE; res[~np.isfinite(pos_ref)] = REF_NONE
+    ok = np.isfinite(d) & np.isfinite(L); res[ok] = np.where(np.abs(d[ok]) <= L[ok], SAME_, DIFF_); return d, L, res
+JVBIN = Path('/out/bin/jrvis')
+def build_jrvis():
+    src = _HERE/'jrvis.cpp'; j = JVBIN.parent/'jrvis.build.json'
+    if JVBIN.exists() and j.exists() and json.loads(j.read_text())['source_sha256'] == sha(src): return
+    tmp = JVBIN.with_name('jrvis.new'); subprocess.run(['g++', '-O3', '-fopenmp', '-std=c++17', str(src), '-o', str(tmp)], check=True, stderr=subprocess.DEVNULL); os.replace(tmp, JVBIN)
+    dump(j, dict(at=now(), source_sha256=sha(src), binary_sha256=sha(JVBIN)))
+def fuse_flags(starts, tag):
+    """시작 점마다 judgevis fuse 결과 (COLMAP 일관됨 0/1, 모인 화소 수, A2 영상 수)."""
+    if not len(starts): return np.zeros((0, 3), np.int32)
+    build_vis(); st = np.asarray(starts, np.int32); key = st[:, 0].astype(np.int64)*(1024*741) + st[:, 1]; uk, inv = np.unique(key, return_inverse=True)
+    us = np.c_[(uk // (1024*741)).astype(np.int32), (uk % (1024*741)).astype(np.int32)]; sb = Path('/out/tmp')/f'ff_{tag}.bin'; ob = Path('/out/tmp')/f'ff_{tag}.out'; np.ascontiguousarray(us, '<i4').tofile(sb)
+    subprocess.run([str(VBIN), 'fuse', str(VIS/'cams.bin'), str(VIS/'maps.txt'), str(VIS/'overlap.bin'), str(sb), str(len(us)), str(ob)], check=True, env=dict(os.environ, OMP_NUM_THREADS='30'), stderr=subprocess.DEVNULL)
+    R = np.fromfile(ob, '<i4').reshape(-1, 3); sb.unlink(); ob.unlink(); return R[inv]
+def step3_new(n_win, cons_win, ratio=0.5, min_pts=4):
+    """덧붙임 1 2.1: 창(영상 위치 ±0.15 m) 안 영상 점 4개 이상이어야 셈(아니면 -1 셀 수 없음), 일관된 비율 > ratio 이면 1(영상), 아니면 0."""
+    n_win = np.asarray(n_win, float); out = np.full(len(n_win), -1, np.int8); ok = n_win >= min_pts
+    out[ok] = (np.asarray(cons_win, float)[ok]/n_win[ok] > ratio).astype(np.int8); return out

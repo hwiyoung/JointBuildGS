@@ -22,7 +22,7 @@ def main():
                     p = P_(t['dist'], t['tau'], vm); r15 = P_(g['dist'], .15, gk); r30 = P_(g['dist'], .30, gk); pn = P_(t['nn'], t['tau'], vm); rn15 = P_(g['nn'], .15, gk); rn30 = P_(g['nn'], .30, gk)
                     main_rows.append(dict(prior=PN[prior], surface=sn, plan=plan, version=vn, target_points=int(vm.sum()), target_m2=vm.sum()/400, uncertain_points=int((tk & t['front']).sum()), truth_points=int(gk.sum()),
                                           P=p, R_015=r15, R_030=r30, F_015=F_(p, r15), F_030=F_(p, r30), P_nn=pn, R_nn_015=rn15, R_nn_030=rn30, no_truth_pct=100*np.mean(~np.isfinite(t['dist'][vm])) if vm.any() else np.nan))
-                if plan in ('새 판', '판 4 v2', '판 4 + C', '영상 단독', '사전 정보 단독'):
+                if plan in ('새 판', '새 판(③ 지금)', '판 4 v2', '판 4 + C', '판 4 + C(③ 새)', '영상 단독', '사전 정보 단독'):
                     for c, cn in CASE.items():
                         mt = tk & (t['case'] == c); mg = gk & (g['case'] == c)
                         if mt.any() or mg.any(): case_rows.append(dict(prior=PN[prior], surface=sn, plan=plan, case=cn, target_points=int(mt.sum()), P=P_(t['dist'], t['tau'], mt), P_nn=P_(t['nn'], t['tau'], mt), truth_points=int(mg.sum()), R_015=P_(g['dist'], .15, mg), R_030=P_(g['dist'], .30, mg), R_nn_015=P_(g['nn'], .15, mg)))

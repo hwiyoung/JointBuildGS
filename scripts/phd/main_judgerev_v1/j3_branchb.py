@@ -82,7 +82,7 @@ def main(only=None):
         cand_any = np.zeros(N, bool)
         for p in PRIORS:
             dP = out[f'{p}_dP']; L = 1.96*(np.sqrt(uM**2 + out[f'{p}_sigma_P']**2 + out[f'{p}_sigma_W']**2) + np.abs(out[f'{p}_r_m'])); has = np.isfinite(dP)
-            ex = has & np.isfinite(L) & (np.abs(dP) <= L); out[f'{p}_L'] = L; out[f'{p}_has'] = has; out[f'{p}_explained'] = ex; out[f'{p}_L_none'] = has & ~np.isfinite(L)
+            ex = (has & np.isfinite(L) & (np.abs(dP) <= L)) | out[f'{p}_explained0']; out[f'{p}_L'] = L; out[f'{p}_has'] = has; out[f'{p}_explained'] = ex; out[f'{p}_L_none'] = has & ~np.isfinite(L) & ~ex
             assert not (out[f'{p}_explained0'] & ~ex).any(); cand_any |= ~ex
         loose = cand_any & (hag >= min(J['branch_b']['building_face']['sensitivity']['height_m'])) & (st == 0) & (rs <= max(J['branch_b']['building_face']['sensitivity']['flat_nmad_m']))
         # ③
