@@ -34,7 +34,7 @@ def build_jr():
 _CNT = [0]
 def jr(mode, pts, cores, attr=None):
     """pts (N,3), cores (nc, k), attr (N, a) or None -> out array. own: (N, 2); acc (nc, 3); comp (nc, 2); cyl (nc, 5)."""
-    build_jr(); tmp = Path('/out/tmp'); tmp.mkdir(parents=True, exist_ok=True); _CNT[0] += 1; tag = f'jr_{os.getpid()}_{_CNT[0]}'
+    build_jr(); tmp = Path(os.environ.get('JR_TMP') or '/out/tmp'); tmp.mkdir(parents=True, exist_ok=True); _CNT[0] += 1; tag = f'jr_{os.uname().nodename}_{os.getpid()}_{_CNT[0]}'
     pf, af, cf, of = (tmp/f'{tag}.{x}' for x in ['p', 'a', 'c', 'o'])
     pts = np.ascontiguousarray(pts, '<f8'); np.ascontiguousarray(cores, '<f8').tofile(cf); pts.tofile(pf)
     if attr is not None: np.ascontiguousarray(attr, '<f8').tofile(af)

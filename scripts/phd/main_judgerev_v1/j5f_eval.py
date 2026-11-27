@@ -1,0 +1,73 @@
+"""3절 점군 평가 — j5_eval.py 와 같은 정의·같은 결과 파일, 빠른 차례.
+바꾼 것(값은 같게):
+ - 지역 바깥 고리: 참값(지역 구역 파일)을 지역마다 한 번만 읽는다(j5 는 판마다 세 지역을 다시 읽음).
+ - 정확성 쪽(목표 점 -> 참값: dist·front·nn·obs)은 조각의 (c, n, t1, kind) 에만 달렸으므로, 모든 판의 같은 조각을 한 번만 채점하고 판마다 찾아 붙인다.
+ - 완전성 쪽(참값 -> 판의 조각)은 판마다 셈(판의 조각 모음에 달림).
+ - jrtool 임시 파일은 JR_TMP(NVMe) 에 둔다(run.sh FAST_DIR).
+지역 결과는 /fast/parts 에 두고, 한 판의 세 지역이 모이면 /out/jr/eval/<prior>__<판>.npz 로 j5 와 같은 꼴로 쓴다.
+사용: FAST_DIR=<nvme 폴더> run.sh j5f_eval.py [판 ...]   (EVAL_OUT=<폴더> 면 그 폴더에 씀: 대조 시험용)"""
+from jr_common import *
+from scipy.spatial import cKDTree
+import j4_targets as J4T
+import j5_eval as J5
+J = jcfg(); EV = J['evaluation']; COS = J5.COS
+ED = Path(os.environ.get("EVAL_OUT") or (JR/"eval")); ED.mkdir(parents=True, exist_ok=True)
+PD = Path(os.environ.get('JR_TMP') or '/out/tmp')/'parts'; PD.mkdir(parents=True, exist_ok=True)
+GEO = ['c', 'n', 't1']
+PRI = [p for p in PRIORS if p in (os.environ.get('JR_PRIORS') or ' '.join(PRIORS)).split()]
+def rowkey(pc):
+    K = np.ascontiguousarray(np.c_[pc['c'].astype('<f8'), pc['n'].astype('<f8'), pc['t1'].astype('<f8'), pc['kind'].astype('<f8')])
+    return K.view(np.dtype((np.void, K.dtype.itemsize*K.shape[1]))).ravel()
+def main(plans=None):
+    T = Timer(); SB, B = J5.sites_of_scope(); plans = plans or (J4T.PLANS + [s[0] for s in J4T.SENS]); rec = {}
+    todo = {p: [pl for pl in plans if not (ED/f'{p}__{pl}.npz').exists()] for p in PRI}
+    PCS = {p: {pl: loadz(JR/'pieces'/f'{p}__{pl}.npz') for pl in todo[p]} for p in PRI}
+    AM = {}; PP = {}
+    for p in PRI:
+        PP[p] = loadz(inp('patches', prior=p), ['place'])['place']; Zc = loadz(JR/f'judgeC_{p}.npz'); am = -3*np.ones(len(PP[p]), np.int16); am[Zc['patch_index']] = Zc['answer']; AM[p] = am
+    jprogress(f'3절 빠른 평가 시작: 남은 판 {jsafe({PN[p]: todo[p] for p in PRI})}')
+    for site, blds in SB.items():
+        G = J5.gt_site(blds, B); rg = max(.05, 2*G['spacing_median']); Xg = G['xyz'].astype(np.float64); Ng = G['normal'].astype(np.float64); ts = T.s()
+        b = G['bpt']; Xb = Xg[b]; Nb = Ng[b]; Hb = np.where(Nb[:, 2] > .5, 10., 5.); kindb = np.where(Nb[:, 2] > .5, 1, 2).astype(np.int8)
+        for p in PRI:
+            if not todo[p]: continue
+            own = G[f'own_{p}'][b]; caseb = np.where(own >= 0, AM[p][np.maximum(own, 0)], -2).astype(np.int16); placeb = np.where(own >= 0, PP[p][np.maximum(own, 0)], -1).astype(np.int8)
+            # 판마다 이 지역 조각 -> 모든 판 합친 고유 조각
+            sel = {pl: np.flatnonzero(np.isin(PCS[p][pl]['building'], blds)) for pl in todo[p]}
+            keys = [rowkey({k: PCS[p][pl][k][sel[pl]] for k in GEO + ['kind']}) for pl in todo[p]]
+            U, first, inv = np.unique(np.concatenate(keys), return_index=True, return_inverse=True)
+            uc = {k: np.concatenate([PCS[p][pl][k][sel[pl]] for pl in todo[p]])[first] for k in GEO + ['kind']}
+            P_, owner = J5.expand(uc); H = np.where(uc['kind'][owner] == 2, 5., 10.)
+            lo, hi = P_.min(0) - 12, P_.max(0) + 12; gm = ((Xg >= lo) & (Xg <= hi)).all(1); t0 = T.s()
+            a = jr('acc', Xg[gm], np.c_[P_, uc['n'][owner], np.full(len(P_), rg), H, np.full(len(P_), -COS), np.full(len(P_), .30), np.full(len(P_), 5.), np.full(len(P_), .125)], Ng[gm])
+            nn, _ = cKDTree(Xg[gm]).query(P_, workers=24)
+            UA = dict(dist=np.abs(a[:, 0]).astype(np.float32), nn=nn.astype(np.float32), front=(a[:, 2] > 0) & (uc['kind'][owner] == 2), obs=J5.observed(G, P_)); ta = T.s() - t0
+            off = 0
+            for i, pl in enumerate(todo[p]):
+                t1 = T.s(); pc = {k: v[sel[pl]] for k, v in PCS[p][pl].items()}; ui = inv[off:off + len(sel[pl])]; off += len(sel[pl])
+                pidx = (ui[:, None]*25 + np.arange(25)[None, :]).ravel(); own_ = np.repeat(np.arange(len(ui)), 25)
+                to = {k: v[pidx] for k, v in UA.items()}; to['piece'] = sel[pl][own_].astype(np.int64)
+                for k in ['tau', 'judg', 'case', 'place', 'kind', 'branch']: to[k] = pc[k][own_]
+                to['site'] = np.full(len(pidx), site); Pp_ = P_[pidx]
+                cp = jr('comp', pc['c'], np.c_[Xb, Nb, np.full(len(Xb), EV['completeness']['radius_m'][0]), Hb, np.full(len(Xb), -COS), np.full(len(Xb), .125)], np.c_[pc['n'], pc['t1']])
+                nnb, _ = cKDTree(Pp_).query(Xb, workers=24); bd = np.ones(len(Xb), bool)
+                for br in (0, 1):
+                    mb = pc['branch'][own_] == br
+                    if mb.any(): d_, _ = cKDTree(Pp_[mb]).query(Xb, workers=24, distance_upper_bound=.25); bd &= np.isfinite(d_)
+                    else: bd[:] = False
+                go = dict(dist=np.abs(cp[:, 0]).astype(np.float32), nn=nnb.astype(np.float32), case=caseb, place=placeb, kind=kindb, boundary=bd, site=np.full(len(Xb), site))
+                np.savez(PD/f'{p}__{pl}__{site}.npz', **{f't_{k}': v for k, v in to.items()}, **{f'g_{k}': v for k, v in go.items()})
+                rec[f'{p}|{pl}|{site}'] = dict(r_g=rg, spacing_median=G['spacing_median'], pieces=len(sel[pl]), target_points=len(pidx), truth_building_points=int(len(Xb)))
+                print('EVF', p, pl, site, rec[f'{p}|{pl}|{site}'], f'판 {T.s() - t1:.0f} s', flush=True)
+            jprogress(f'3절 빠른 평가 {site} {PN[p]}: 고유 조각 {len(U)} (판 합 {sum(len(s) for s in sel.values())}), 정확성 한 번 {ta:.0f} s, 지역 누계 {T.s() - ts:.0f} s')
+            print('EVF-SITE', p, site, 'unique', len(U), 'sum', sum(len(s) for s in sel.values()), 'acc_s', round(ta), flush=True)
+        del G
+    # 판마다 세 지역을 j5 와 같은 차례(SB 차례)로 이어 씀
+    for p in PRI:
+        for pl in todo[p]:
+            parts = [loadz(PD/f'{p}__{pl}__{site}.npz') for site in SB]
+            savez(ED/f'{p}__{pl}.npz', **{k: np.concatenate([d[k] for d in parts]) for k in parts[0]})
+            for site in SB: (PD/f'{p}__{pl}__{site}.npz').unlink()
+            jprogress(f'3절 빠른 평가 저장 {PN[p]} {pl}')
+    rf = ED/'records.json'; old = json.loads(rf.read_text()) if rf.exists() else {}; old.update(rec); dump(rf, old); print('EVF-DONE', round(T.s()), flush=True)
+if __name__ == '__main__': main(sys.argv[1:] or None)
