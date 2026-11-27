@@ -230,3 +230,15 @@
 - 2026-11-27T17:46:28+09:00: 151동 갈래 나 빠른 1 시작(interesting_williams): 6909_53359 6910_53362 6912_53362 6911_53361
 - 2026-11-27 17:20~17:50 고리 계산 빠르게: 시간 나누기(큰 구역 6908_53359 점 200개) = 점당 47 ms, 80 %가 u_core.lmeds_argmin. 스레드(작업자 12·OMP 4 -> 16·1)만 바꾸면 87 -> 125 점/s(값 같음). lmeds_argmin 만 C++(ringfast.cpp, 행렬 곱 반올림 = fma x·y·z 차례)로: numpy r 57,470줄 비트 같음, 답 148/148 같음, 점 4,800개 status·u·s 저장값과 모두 같음, 345 점/s(16 CPU, 4배). logs/ringcheck_omp.log
 - 2026-11-27 17:50 151동 갈래 가 사슬 끝(g15·g20). 갈래 나를 빠른 판으로 옮김(switch_fast.sh): 느린 셋은 지금 구역 끝내고 멈춤, 빠른 넷(30 CPU, 작업자 30, OMP 1)이 남은 구역.
+- 2026-11-27T17:55:48+09:00: 갈래 나 6908_53360: {'tile': '6908_53360', 'range_points': 50725247, 'samples': 832638, 'no_normal': 28946, 'ring_needed': 803538, 'ring_seconds': 5055, 'fuse_pixels': 35814889, 'step3': 593507, 'seconds': 5832}
+- 2026-11-27T17:56:05+09:00: 151동 갈래 나 느린 optimistic_keller 지금 구역 끝내고 멈춤
+- 2026-11-27T18:16:01+09:00: 갈래 나 6910_53361: {'tile': '6910_53361', 'range_points': 37609856, 'samples': 754186, 'no_normal': 24026, 'ring_needed': 729634, 'ring_seconds': 4905, 'fuse_pixels': 21667641, 'step3': 507456, 'seconds': 5696}
+- 2026-11-27T18:16:07+09:00: 151동 갈래 나 느린 fervent_wu 지금 구역 끝내고 멈춤
+- 2026-11-27T18:23:05+09:00: 갈래 나 6909_53359: {'tile': '6909_53359', 'range_points': 54099215, 'samples': 1025657, 'no_normal': 37503, 'ring_needed': 987982, 'ring_seconds': 961, 'ring_fast': True, 'fuse_pixels': 36295329, 'step3': 736886, 'seconds': 2102}
+- 2026-11-27T18:32:17+09:00: 갈래 나 6910_53362: {'tile': '6910_53362', 'range_points': 17801374, 'samples': 620408, 'no_normal': 22513, 'ring_needed': 597747, 'ring_seconds': 285, 'ring_fast': True, 'fuse_pixels': 8991547, 'step3': 445415, 'seconds': 551}
+- 2026-11-27T18:32:22+09:00: 갈래 나 6912_53362: {'tile': '6912_53362', 'range_points': 2022, 'samples': 1820, 'no_normal': 1348, 'ring_needed': 472, 'ring_seconds': 1, 'ring_fast': True, 'fuse_pixels': 507, 'step3': 313, 'seconds': 5}
+- 2026-11-27T18:32:52+09:00: 갈래 나 6911_53361: {'tile': '6911_53361', 'range_points': 750770, 'samples': 51729, 'no_normal': 2562, 'ring_needed': 49161, 'ring_seconds': 13, 'ring_fast': True, 'fuse_pixels': 361880, 'step3': 33425, 'seconds': 30}
+- 2026-11-27T18:34:06+09:00: 151동 갈래 나 빠른 2 시작(hardcore_einstein): 6909_53362 6909_53360 6908_53362
+- 2026-11-27T18:34:21+09:00: 151동 갈래 나 빠른 3 시작(cool_spence): 6910_53360 6910_53363 6911_53363
+- 2026-11-27T18:34:36+09:00: 151동 갈래 나 빠른 4 시작(boring_driscoll): 6908_53361 6911_53362 6909_53358 6909_53363 6910_53359
+- 2026-11-27T18:34:36+09:00: 뒤 사슬 chain_full2 를 빠른 넷·남은 느린 것 기다리게 다시 걺
