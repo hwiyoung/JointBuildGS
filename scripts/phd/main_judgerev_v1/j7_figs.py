@@ -18,7 +18,7 @@ def fig1():
             for k, c in [('P', '#378ADD'), ('R', '#1D9E75'), ('F', '#444441')]: ax.plot(g.tau, g[k], ls, color=c, lw=1, label=f'{k} {plan}')
         for x in [.15, .30]: ax.axvline(x, ls='--', color='#888780', lw=.6)
         ax.set_title(f'{p} {s}'); ax.set_xlabel('τ (m)'); ax.set_xlim(0, 1); ax.grid(alpha=.2)
-    axs[0].set_ylabel('%'); axs[-1].legend(fontsize=5.5, loc='lower right'); fig.suptitle('정확성 P·완전성 R·F (실선 새 판, 점선 판 4 v2; 세로 점선 = 본값 τ 0.15·0.30)', fontsize=8)
+    axs[0].set_ylabel('%'); axs[-1].legend(fontsize=5.5, loc='lower right'); fig.suptitle('정확성 P·완전성 R·F (실선 새 판, 점선 판 4 v2; 세로 점선 = τ 0.15·0.30)', fontsize=8, y=1.06)
     save(fig, 'fig4_1_curves', dict(source='tables/사2/t4_curves.csv'))
 def fig2(prior='LoD2', plan='새 판'):
     z = loadz(ED/f'{prior}__{plan}.npz'); pcs = loadz(JR/'pieces'/f'{prior}__{plan}.npz'); SB, B = None, buildings('ga3')
@@ -60,7 +60,7 @@ def fig4(prior='LoD2', plan='새 판'):
         if best is None or c[i] > best[0]: best = (c[i], site, blds, u[i], P_, ok_n, ok_3, z['t_kind'][mt])
     n, site, blds, cell, P_, ok_n, ok_3, kind = best; G = J5.gt_site(blds, B); X = G['xyz']; ctr = cell + .5
     # 단면: 그 칸 가운데 지나는 x 방향(또는 y) 연직면, 두께 ±0.25 m
-    fig, axs = plt.subplots(1, 2, figsize=(10, 3.6), sharey=True)
+    fig, axs = plt.subplots(1, 2, figsize=(6.5, 6), sharey=True)
     for ax, (ok, ttl) in zip(axs, [(ok_n, '법선 방향 거리(법선 30° 짝만)'), (ok_3, '3차원 가장 가까운 점')]):
         mg = (np.abs(X[:, 1] - ctr[1]) <= .25) & (np.abs(X[:, 0] - ctr[0]) <= 6); mp = (np.abs(P_[:, 1] - ctr[1]) <= .25) & (np.abs(P_[:, 0] - ctr[0]) <= 6)
         ax.scatter(X[mg, 0] - ctr[0], X[mg, 2], s=.3, c='#888780', lw=0, label='참값 점')
@@ -70,4 +70,4 @@ def fig4(prior='LoD2', plan='새 판'):
     save(fig, 'fig4_4_edge_section', dict(prior=prior, plan=plan, site=site, cell=cell.tolist(), differing_points=int(n)))
 if __name__ == '__main__':
     w = sys.argv[1:] or ['1', '2', '3', '4']
-    for k in w: {'1': fig1, '2': fig2, '3': fig3, '4': fig4}[k]()
+    for k in w: {'1': fig1, '2': lambda: [fig2(p) for p in PRIORS], '2a': lambda: fig2('ALS'), '3': fig3, '4': fig4}[k]()
