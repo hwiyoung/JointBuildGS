@@ -14,7 +14,8 @@ R3 = json.loads((CJ/'judgerev_v1_rescore_v3.json').read_text()); assert sha(CJ/'
 F3 = FG/'아'; VD = F3/'viewer_v3'; VD.mkdir(parents=True, exist_ok=True); SC = {'10': JR/'eval_v2', 'add': JR/'eval_add_v2'}
 JN = {0: '일치', 1: '변화', 4: '신규', 2: '미관측', 3: '오관측'}; JORD = [0, 1, 4, 2, 3]
 JCOL = {0: '#1D9E75', 1: '#378ADD', 4: '#7F77DD', 2: '#EF9F27', 3: '#D85A30'}; ECOL = [('맞음', '#2E86C1'), ('틀림', '#C0392B'), ('잴 수 없음', '#B4B2A9')]
-PRIOR_C, IMG_C, GT_C = '#5F5E5A', '#C9A227', '#2C2C2A'
+PRIOR_C, IMG_C, GT_C = '#D3D1C7', '#C9A227', '#2C2C2A'  # 사전 정보 면 = 연한 회색(뷰어에서 면 방향 밝기)
+import j4_targets as J4T
 def b64(a): return base64.b64encode(np.ascontiguousarray(a).tobytes()).decode()
 def save(fig, name, meta):
     fig.savefig(F3/f'{name}.png', dpi=220, bbox_inches='tight', pad_inches=.06); plt.close(fig); dump(F3/f'{name}.json', dict(at=now(), figure=name, **meta, scientific_verdict=None)); print('FIG', name, flush=True)
@@ -66,19 +67,23 @@ def main():
             q16 = lambda X: np.clip(np.round((X - ql)/ext*65535), 0, 65535).astype('<u2')
             Dd = dict(c=b64((c - lo).astype('<f4')), n=b64(np.round(nr*127).astype('i1')), t1=b64(np.round(t1*127).astype('i1')), j=b64(np.array([JORD.index(x) for x in jg], np.uint8)), s=b64(st.astype(np.uint8)),
                       pc=b64((pb - lo).astype('<f4')), pn=b64(np.round(P['normal'][pm]*127).astype('i1')), pt1=b64(np.round(np.nan_to_num(P['tangent1'][pm])*127).astype('i1')), img=b64(q16(img)), gt=b64(q16(gt)))
-            name = f"{PN[prior].replace(' ', '')}_{bid.replace('DEBY_LOD2_', '')}"
-            meta = dict(title=f"{bid.replace('DEBY_LOD2_', '')} · {PN[prior]} · 새 판" + (f" ({why})" if why else ''), picked=bool(why), building=bid, prior=prior, why=why, tau=0.15, lo=[0, 0, 0], qlo=(ql - lo).tolist(), ext=ext.tolist(), bbox=np.r_[c.min(0) - lo, c.max(0) - lo].tolist(),
+            site = J4T.site_of(buildings('ga3'), bid) if scope == '10' else '더한 건물'; name = f"{site.replace(' ', '')}_{bid.replace('DEBY_LOD2_', '')}_{PN[prior].replace(' ', '')}"
+            meta = dict(site=site, title=f"{site} · {bid.replace('DEBY_LOD2_', '')} · {PN[prior]} · 새 판" + (f" ({why})" if why else ''), picked=bool(why), building=bid, prior=prior, why=why, tau=0.15, lo=[0, 0, 0], qlo=(ql - lo).tolist(), ext=ext.tolist(), bbox=np.r_[c.min(0) - lo, c.max(0) - lo].tolist(),
                         judg_colours=[dict(name=JN[k], c=JCOL[k]) for k in JORD], eval_colours=[dict(name=a, c=b) for a, b in ECOL], prior_colour=PRIOR_C, image_colour=IMG_C, truth_colour=GT_C,
                         areas=dict(judg=jar, eval=vw), marks=[dict(k=x['k'], judg=x['judg'], p=x['p']) for x in marks], points=dict(image_total=nimg, image_shown=len(img), truth_total=ngt, truth_shown=len(gt)), pieces=int(len(pc_)), origin_local_m=lo.tolist())
             html = tpl.replace('/*THREE*/', three).replace('/*META*/', json.dumps(meta, ensure_ascii=False)).replace('/*DATA*/', json.dumps(Dd)); (VD/f'{name}.html').write_text(html)
             dump(VD/f'{name}.json', dict(at=now(), file=f'{name}.html', mb=(VD/f'{name}.html').stat().st_size/1e6, **{k: v for k, v in meta.items() if k not in ('judg_colours', 'eval_colours')}, scientific_verdict=None))
-            idx.append(dict(file=f'{name}.html', prior=PN[prior], building=bid, why=why, picked=bool(why), pieces=int(len(pc_)), marks=len(marks)))
+            idx.append(dict(file=f'{name}.html', site=site, prior=PN[prior], building=bid, why=why, picked=bool(why), pieces=int(len(pc_)), marks=len(marks)))
             # fig15 단면: 고른 자리마다
             if why: sections(name, meta['title'], marks, c, nr, t1, sg, jg, st, pb, img_all(tiles, box), gt_all(tiles, box), lo)
             print('VIEW', name, len(pc_), len(marks), round(Tm.s()), flush=True); jprogress(f'묶음 아 뷰어·단면 {name}: 조각 {len(pc_):,}, 단면 {len(marks)}, {Tm.s():.0f} s')
         del t10, ta
     write('아', 't16_fig12_areas', pd.DataFrame(areas), 'fig12 건물: 채점 집계(목표 점 셈/400) 대 뷰어 자료(조각 5 x 5 칸 셈/400) 넓이 m², 판단 분류 넓이(조각 x 0.0625 m²)')
-    dump(VD/'index.json', dict(at=now(), files=idx, scientific_verdict=None)); fig13(); jprogress(f'묶음 아 뷰어 {len(idx)}개·단면·fig13 끝: {T.s():.0f} s')
+    dump(VD/'index.json', dict(at=now(), files=idx, scientific_verdict=None)); index_page(idx); fig13(); jprogress(f'묶음 아 뷰어 {len(idx)}개·단면·fig13 끝: {T.s():.0f} s')
+def index_page(idx):
+    """한 페이지 고르기 화면: 왼쪽 지역 → 건물 → 사전 정보, 오른쪽 뷰어(iframe). 층·시점은 뷰어 주소(#)를 이어 받아 유지."""
+    tpl = (Path(__file__).resolve().parent/'viewer_v3_index.html').read_text()
+    (VD/'index.html').write_text(tpl.replace('/*IDX*/', json.dumps(sorted(idx, key=lambda e: (e['site'] == '더한 건물', e['site'], e['building'], e['prior'])), ensure_ascii=False)))
 _PT = {}
 def img_all(tiles, box): return tile_pts(tiles, 'mvs_a', box, 0, None)[0]
 def gt_all(tiles, box): return tile_pts(tiles, 'gt', box, 0, None)[0]

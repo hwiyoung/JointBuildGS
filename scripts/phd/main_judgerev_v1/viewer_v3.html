@@ -42,9 +42,9 @@ for (let i = 0; i < NP; i++) { const st = s.subarray(25*i, 25*i+25); const o = [
   if (st.every(x => x === st[0])) ev.push([o, U, V, .125, EC[st[0]], st[0] === 2 ? 1 : 0]);
   else for (let k = 0; k < 25; k++) { const a = off[k%5], b = off[Math.floor(k/5)]; ev.push([[o[0]+a*U[0]+b*V[0], o[1]+a*U[1]+b*V[1], o[2]+a*U[2]+b*V[2]], U, V, .025, EC[st[k]], st[k] === 2 ? 1 : 0]); } }
 const L = {judg: quadMesh(judg), eval: quadMesh(ev)};
-if (D.pc) { const pc = dec(D.pc, Float32Array), pn = dec(D.pn, Int8Array), pt = dec(D.pt1, Int8Array), it = [], rgb = hex(M.prior_colour);
+if (D.pc) { const pc = dec(D.pc, Float32Array), pn = dec(D.pn, Int8Array), pt = dec(D.pt1, Int8Array), it = [], rgb = hex(M.prior_colour); const LD = [0.36, 0.48, 0.80];
   for (let i = 0; i < pc.length/3; i++) { const N = [pn[3*i]/127, pn[3*i+1]/127, pn[3*i+2]/127]; let U = [pt[3*i]/127, pt[3*i+1]/127, pt[3*i+2]/127]; const d = U[0]*N[0]+U[1]*N[1]+U[2]*N[2]; U = [U[0]-d*N[0], U[1]-d*N[1], U[2]-d*N[2]]; const l = Math.hypot(...U) || 1; U = U.map(x => x/l); const V = [N[1]*U[2]-N[2]*U[1], N[2]*U[0]-N[0]*U[2], N[0]*U[1]-N[1]*U[0]];
-    it.push([[pc[3*i], pc[3*i+1], pc[3*i+2]], U, V, .125, rgb, 0]); } L.prior = quadMesh(it); }
+    const sh = 0.72 + 0.28*Math.abs(N[0]*LD[0] + N[1]*LD[1] + N[2]*LD[2]); it.push([[pc[3*i], pc[3*i+1], pc[3*i+2]], U, V, .125, rgb.map(x => Math.min(1, x*sh)), 0]); } L.prior = quadMesh(it); }
 for (const [key, col] of [['img', M.image_colour], ['gt', M.truth_colour]]) { if (!D[key]) continue; const a = dec(D[key], Uint16Array), P = new Float32Array(a.length);
   for (let i = 0; i < a.length; i++) P[i] = M.lo[i%3]*0 + a[i]/65535*M.ext[i%3] + M.qlo[i%3]; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3));
   L[key] = new THREE.Points(g, new THREE.PointsMaterial({color: col, size: 1.6, sizeAttenuation: false})); }
@@ -59,7 +59,7 @@ function legend() { const vis = k => L[k] && L[k].visible; let h = ''; const NUM
   if (vis('eval')) h += (NUM ? '<b>평가(τ ' + M.tau + ' m)</b><br>' : '<b>평가</b><br>') + M.eval_colours.map((x, i) => `<span class="sw ${i === 2 ? 'hatch' : ''}" style="${i === 2 ? '' : 'background:' + x.c}"></span>${x.name}${NUM ? ' ' + M.areas.eval[i].toLocaleString(undefined, {maximumFractionDigits: 1}) + ' m²' : ''}`).join('<br>') + '<br>';
   if (vis('prior')) h += `<span class=sw style="background:${M.prior_colour}"></span>사전 정보 면<br>`; if (vis('img')) h += `<span class=sw style="background:${M.image_colour}"></span>영상 점<br>`; if (vis('gt')) h += `<span class=sw style="background:${M.truth_colour}"></span>참값 점<br>`;
   document.getElementById('leg').innerHTML = h; }
-const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -1e4, 1e4); cam.up.set(0, 0, 1); let zoom = 1;
+const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -1e4, 1e4); cam.up.set(0, 0, 1); let zoom = +(q.get('zoom') || 1);
 const B = M.bbox; const ctr = new THREE.Vector3((B[0]+B[3])/2, (B[1]+B[4])/2, (B[2]+B[5])/2);
 function place() { const az = +document.getElementById('az').value*Math.PI/180, el = +document.getElementById('el').value*Math.PI/180;
   const dir = new THREE.Vector3(Math.cos(el)*Math.cos(az), Math.cos(el)*Math.sin(az), Math.sin(el)); cam.position.copy(ctr).addScaledVector(dir, 500); cam.lookAt(ctr); cam.updateMatrixWorld();
