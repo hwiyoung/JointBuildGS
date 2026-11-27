@@ -10,7 +10,7 @@ STAGES = ['1단계', '1+2단계', '1+2+3단계', '판단']; OLD = {'1단계': '1
 def plan_name(s, st): return OLD[st] if s == '설정 0' else f'{s} {st}'
 def newfaces(prior, Bsc):
     parts = []
-    for f in sorted((CD/'newface').glob('*.npz')):
+    for f in sorted((CD/'newface').glob('*.npz'), key=lambda f: (f.stem.endswith('_add'), f.stem)):   # j4 와 같은 차례(10동 구역, 다음 더한 건물 구역) -> 중복 빼기에서 남는 조각이 같음
         z = loadz(f); bn = np.array([str(x) for x in z['buildings']])[z['bidx']]; keep = np.isin(bn, list(Bsc))
         if not keep.any(): continue
         q = {k: v[keep] for k, v in z.items() if k not in ('buildings',) and (k.split('|')[-1].split('_')[0] not in PRIORS or k.split('|')[-1].startswith(prior + '_'))}; q['building'] = bn[keep]; parts.append(q)
@@ -39,7 +39,7 @@ def main():
             for st in STAGES:
                 pcs = GA[st]; k = J4T.dedupe(pcs['c']); pcs = {kk: v[k] for kk, v in pcs.items()}; nm = plan_name(s, st)
                 if s == '설정 0':
-                    old = loadz(PD/f'{prior}__{nm}.npz'); chk.setdefault('setting0_rebuild_equal', {})[f'{PN[prior]} {st}'] = bool(all(np.array_equal(pcs[kk], old[kk], equal_nan=pcs[kk].dtype.kind == 'f') for kk in old) and set(old) == set(pcs))
+                    old = loadz(PD/f'{prior}__{nm}.npz'); chk.setdefault('setting0_rebuild_equal', {})[f'{PN[prior]} {st}'] = bool(set(old) == set(pcs) and all(pcs[kk].shape == old[kk].shape and (np.allclose(pcs[kk], old[kk], rtol=0, atol=1e-12, equal_nan=True) if pcs[kk].dtype.kind == 'f' else np.array_equal(pcs[kk], old[kk])) for kk in old))   # 실수 = 1e-12 m 안(반올림)
                 else: savez(PD/f'{prior}__{nm}.npz', **pcs)
                 chk.setdefault('pieces', {})[f'{PN[prior]} {nm}'] = int(len(pcs['c']))
             print('PCS', prior, s, round(T.s()), flush=True)

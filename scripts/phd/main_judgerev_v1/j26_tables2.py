@@ -42,7 +42,7 @@ def main():
                 r28.append(r)
         # 신규 조각 줄(t23·t27): 그 사전 정보 범위 건물의 표본점 가운데 설정 0 판단 신규 조각과 모든 표본점
         for sn, kk in [('지붕', 1), ('벽', 2)]:
-            for s in SETS:
+            for s in (SETS if prior == 'LoD2' else []):
                 arr = []
                 for t_, z in NF.items():
                     m = z['kind'] == kk; arr.append(z['OUT'][m, 6*SKEY[s]])

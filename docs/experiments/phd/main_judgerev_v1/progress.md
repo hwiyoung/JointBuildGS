@@ -409,3 +409,15 @@
 - 2026-11-28T02:06:26+09:00: 묶음 차 사전 정보 패치 기둥 다섯 설정 판정 j21 백그라운드(logs/c_j21.log, 셸 pid 3960650)
 - 2026-11-28T02:07:24+09:00: 묶음 차 신규 면 기둥 다섯 설정 j22 백그라운드(logs/c_j22.log)
 - 2026-11-28T02:30:45+09:00: 묶음 차 사슬 chain_c.sh 백그라운드(logs/c_chain.log): j21·j22 끝 기다림 -> j23 -> j5f x 9 -> j10 -> j25 -> j24 -> j26 -> j28 -> j27
+- 2026-11-28T02:35:59+09:00: 묶음 차 사전 정보 패치 기둥 다섯 설정 판정 끝: 설정 0 대조 {'LoD2': {'r1_equal_judgeC': True, 'uM_equal_judgeC': True, 'route1_equal': True, 'route2_equal': True, 'n_win_equal_go3': True, 'cons_win_equal_go3': True, 'J_equal': True, 'hT_equal': True, 'tau_equal': True, 'n_main_equal_step1': True, 'J_diff_patches': 0}, 'ALS': {'r1_equal_judgeC': False, 'uM_equal_judgeC': True, 'route1_equal': False, 'route2_equal': True, 'n_win_equal_go3': False, 'cons_win_equal_go3': False, 'J_equal': False, 'hT_equal': False, 'tau_equal': True, 'n_main_equal_step1': False, 'J_diff_patches': 117}}, 1773 s
+- 2026-11-28T02:37:14+09:00: 묶음 차 신규 면 기둥 다섯 설정 끝: 설정 0 대조 False, 1790 s
+- 2026-11-28T02:37:16+09:00: 묶음 차 사슬 j23 시작
+- 2026-11-28T02:40:20+09:00: 묶음 차 조각 끝: 설정 0 다시 만든 조각 = 저장 {'LoD2 1단계': False, 'LoD2 1+2단계': False, 'LoD2 1+2+3단계': False, 'LoD2 판단': False, '항공 LiDAR 1단계': False, '항공 LiDAR 1+2단계': False, '항공 LiDAR 1+2+3단계': False, '항공 LiDAR 판단': False}, 183 s
+- 2026-11-28T02:40:21+09:00: 묶음 차 사슬 j5f_LoD2_설정1-원 시작
+- 2026-11-28T02:40:23+09:00: 3절 빠른 평가 시작: 남은 판 {'LoD2': ['설정 1-원 1단계', '설정 1-원 1+2단계', '설정 1-원 1+2+3단계', '설정 1-원 판단']}
+- 2026-11-28T02:44:51+09:00: 묶음 차 사슬 멈춤(사슬 pid 4081287, 채점 컨테이너 sad_agnesi): j23 신규 조각 차례가 j4 와 달라(더한 건물 구역이 가운데 듦) 중복 빼기에서 남는 조각이 달라질 수 있음. 차례 고치고 j23 부터 다시. 채점 부분 파일(설정 1-원 LoD2 B173 주변) 지움
+- 2026-11-28T02:44:51+09:00: 묶음 차 사슬 다시 시작(logs/c_chain.log, pid 4150142)
+- 2026-11-28T02:44:51+09:00: 묶음 차 사슬 j23 시작
+- 2026-11-28T02:48:11+09:00: 묶음 차 조각 끝: 설정 0 다시 만든 조각 = 저장 {'LoD2 1단계': True, 'LoD2 1+2단계': True, 'LoD2 1+2+3단계': True, 'LoD2 판단': True, '항공 LiDAR 1단계': True, '항공 LiDAR 1+2단계': True, '항공 LiDAR 1+2+3단계': True, '항공 LiDAR 판단': True}, 199 s
+- 2026-11-28T02:48:11+09:00: 묶음 차 사슬 j5f_LoD2_설정1-원 시작
+- 2026-11-28T02:48:16+09:00: 3절 빠른 평가 시작: 남은 판 {'LoD2': ['설정 1-원 1단계', '설정 1-원 1+2단계', '설정 1-원 1+2+3단계', '설정 1-원 판단']}

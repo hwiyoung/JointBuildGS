@@ -28,7 +28,7 @@ def load(prior, s):
     """설정 s 판단 판: 조각마다 판정·평가(10동 + 더한 두 동)."""
     pc = loadz(JR/'pieces'/f'{prior}__{setplan(s)}.npz'); n = len(pc['c']); meas = np.zeros(n); ok = np.zeros(n)
     for scope in J11.SC:
-        L_ = J11.load(scope, prior, setplan(s), gkeys=('kind',))
+        L_ = J11.load(scope, prior, setplan(s), gkeys=('dist', 'kind'))
         if L_ is None: continue
         t, _ = L_; mm = t['obs05'] & (t['case'] != 5) & np.isfinite(t['dist']); meas += np.bincount(t['piece'], weights=mm, minlength=n); ok += np.bincount(t['piece'], weights=mm & (t['d'] <= TAU), minlength=n); del t
     pc['status'] = np.where(meas < MINP, 2, np.where(ok >= FR*meas, 0, 1)).astype(np.uint8); pc['meas'] = meas; pc['ok'] = ok; return pc
