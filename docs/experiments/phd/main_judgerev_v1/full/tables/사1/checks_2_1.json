@@ -1,0 +1,18 @@
+{
+ "at": "2026-11-27T19:06:37+09:00",
+ "scientific_verdict": null,
+ "config_sha256": "5b76b90fa3e4e63a0d7e5e4a8b1dac1a559b5271fa76a668523543940e2ee407",
+ "step3_new": {
+  "LoD2": {
+   "patches": 0,
+   "unique_pixels": 0
+  },
+  "ALS": {
+   "patches": 80,
+   "unique_pixels": 2094
+  }
+ },
+ "first_row_all_equal": null,
+ "seconds": 995.0,
+ "note": "j2_fill.py 74줄 주석 실수로 dump 가 빠져, 같은 실행이 로그에 찍은 chk(logs/full_j2.log 끝 줄)를 옮김. seconds = 19:06:37~19:23:12"
+}

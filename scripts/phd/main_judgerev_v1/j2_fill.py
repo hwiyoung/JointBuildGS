@@ -71,6 +71,7 @@ def main():
         chk.setdefault('step3_new', {})[prior] = dict(patches=int(new3.sum()), unique_pixels=nu); print('FILL', prior, round(T.s()), flush=True)
     write('사1', 't2_fill_area', pd.DataFrame(fills), '2.1 채운 넓이(m², 10동). uM_src: 고리 / C / 없음(원통 점 4개 미만). sP: 저장 / 채움(항공 LiDAR ① 원통 점 표준편차) / 없음. newly_decided = ① 값 없음이던 패치 가운데 L 이 생긴 넓이')
     write('사1', 't2_accuracy', pd.DataFrame(rows), '2.1 판 4 v2 와 판 4 + C 의 판단 정확도·목표 정확도(넓이 %, 전체 판, 패치 기준). 판 4 + C(u_M 만) = 항공 LiDAR 에서 σ_P 채움을 뺀 판 = 덧붙임 3 후보 C')
-    chk['first_row_all_equal'] = all(r['equal'] for r in chk['first_row']) if JS == 'ga3' else None  # 151동: 대조할 앞 표 없음; chk['seconds'] = T.s(); dump(TD/'사1'/'checks_2_1.json', chk); jprogress(f"2.1 끝: 첫 줄 같음 {chk['first_row_all_equal']}, {T.s():.0f} s")
+    # 151동(JS != ga3): 대조할 앞 표가 없어 first_row_all_equal = None
+    chk['first_row_all_equal'] = all(r['equal'] for r in chk['first_row']) if JS == 'ga3' else None; chk['seconds'] = T.s(); dump(TD/'사1'/'checks_2_1.json', chk); jprogress(f"2.1 끝: 첫 줄 같음 {chk['first_row_all_equal']}, {T.s():.0f} s")
     print(json.dumps(jsafe(chk), ensure_ascii=False)[:3000])
 if __name__ == '__main__': main()
