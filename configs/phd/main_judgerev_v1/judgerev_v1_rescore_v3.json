@@ -1,0 +1,38 @@
+{
+ "task_id": "PHD-MAIN-JUDGEREV-v1 덧붙임(채점 규칙 고치기와 다시 채점, 묶음 아)",
+ "created_at": "2026-11-27",
+ "scientific_verdict": null,
+ "no_training": true,
+ "kinds": {"O": "발주가 정한 값·규칙", "S": "발주가 S 로 정한 값", "A": "발주에 없어 이 작업이 정한 세부(issues.md 기록)"},
+ "inherits": "judgerev_v1.json(잠금 그대로). 거리·목표 점·목표 조각은 묶음 사의 jr/eval_v2, jr/eval_add_v2, jr/pieces 를 그대로 읽음(다시 재지 않음)",
+ "observed": {
+  "method": ["나: 목표 점에서 반지름 안에 참값 점(어느 분류든)이 하나라도 있으면 관측됨", "O"],
+  "method_reason": "드론 LiDAR 원본(p0-audit raw tum2twin: nadir·manual LAZ, 사진측량 LAZ)에 비행 궤적 파일이 없어 가를 쓸 수 없음",
+  "radius_m": [0.5, "S"],
+  "truth_points": ["jr/gt/<구역>.npz 의 xyz 전부(0.05 m 솎음, 건물·땅·그 밖 모두)", "A"],
+  "ray_extension_m": [0.30, "S (가 방식용, 이번엔 쓰지 않음)"]
+ },
+ "no_answer_case": ["정답 없음(경우 5) 목표 점은 본 지표에서 빼고 따로 한 줄", "O"],
+ "both_wrong_case": ["둘 다 틀림(경우 4)은 본 지표에 넣음", "O"],
+ "tau_m": [[0.15, 0.30], "O"],
+ "curve_m": {"from": 0.05, "to": 1.00, "step": 0.05},
+ "new_face_groups": {
+  "not_building": {"radius_m": [1.0, "S"], "building_share_lt": [0.5, "S"], "building_class": ["참값 건물 점 v1(땅 위 2.5 m 이상, 평면 잔차 ≤ 0.10 m, LoD2 패치 XY 5 m 안) — 앞 작업 3절 건물 점 정의", "A"], "ball": ["조각 가운데에서 3차원 반지름", "A"]},
+  "small_face": {"horizontal_m": [1.0, "S"], "prior_patch_position": ["그 사전 정보의 패치 기준 위치(중심 + 사전 정보 높이 x 법선), 범위 건물의 높이 있는 패치", "A"]},
+  "sensitivity_horizontal_m": [[0.5, 2.0], "O"],
+  "completeness_split": ["새 판에서 새로 맞은(τ 안) 참값 건물 점을, 새 판 목표 점 가운데 3차원으로 가장 가까운 점의 조각 무리(갈래 가면 '갈래 가')로 나눔. 기준 판 = 판 4 + C(발주), 비교 열 = 판 4 + C(③ 새)", "A"]
+ },
+ "sparsification": {
+  "plans": ["판 4 + C", "새 판"],
+  "tau_m": [0.15, "O"],
+  "f": {"from": 0.0, "to": 0.90, "step": [0.05, "S"]},
+  "random_repeats": [10, "O"],
+  "seed": 20261127,
+  "min_distinct_sigma": [5, "O"],
+  "sigma": ["조각의 sigma 열(갈래 가: 판정 두 자료 = σ_P·u_M/√(σ_P²+u_M²), 영상 = u_M, 사전 정보 = σ_P; 갈래 나 = u_M)", "앞 작업"],
+  "area": ["AUSE = ∫(σ 곡선 − 이상 곡선) df, AURG = ∫(무작위 곡선 − σ 곡선) df, f 0~0.90 사다리꼴", "A"],
+  "points": ["관측된 목표 점, 정답 없음 뺌(본 지표와 같은 모집단)", "A"]
+ },
+ "fig12": {"pick": ["10동: 틀림 넓이, 변화 넓이, 오관측 넓이 가장 큰 건물(새 판, 사전 정보마다), 겹치면 다음 순위; 더한 두 동"], "views": ["마주 보는 비스듬한 시점 둘(방위 45°, 225°, 고도 35°)", "A"], "status_unit": ["조각을 5 x 5 작은 칸(목표 점 하나 = 0.0025 m²)으로 나눠 칠함 → 넓이가 채점 집계와 같음", "A"]},
+ "lock_note": "첫 계산 전 judgerev_v1_rescore_v3.lock.json 에 sha256"
+}

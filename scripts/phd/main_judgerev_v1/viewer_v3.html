@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>viewer_v3</title>
+<style>
+html,body{margin:0;height:100%;background:#fff;font:13px "Noto Sans CJK KR","Noto Sans CJK JP",sans-serif;color:#2C2C2A;overflow:hidden}
+#c{position:absolute;inset:0}#lab{position:absolute;inset:0;pointer-events:none}
+#ui{position:absolute;left:8px;top:8px;background:#ffffffe8;border:1px solid #D3D1C7;border-radius:4px;padding:6px 8px;line-height:1.6}
+#ui label{display:block;white-space:nowrap}#leg{position:absolute;right:8px;top:8px;background:#ffffffe8;border:1px solid #D3D1C7;border-radius:4px;padding:6px 8px;line-height:1.5}
+.sw{display:inline-block;width:12px;height:12px;margin-right:5px;vertical-align:-2px;border:1px solid #0002}
+.hatch{background:repeating-linear-gradient(45deg,#888780 0 3px,#E7E5DF 3px 6px)}
+#cap{position:absolute;left:8px;bottom:6px;background:#ffffffe8;padding:3px 6px;font-size:12px}
+body.shot #ui{display:none}
+</style></head><body>
+<canvas id="c"></canvas><canvas id="lab"></canvas><div id="ui"></div><div id="leg"></div><div id="cap"></div>
+<script type="text/plain" id="threesrc">/*THREE*/</script>
+<script type="application/json" id="meta">/*META*/</script>
+<script type="application/json" id="data">/*DATA*/</script>
+<script type="module">
+const THREE = await import(URL.createObjectURL(new Blob([document.getElementById('threesrc').textContent], {type: 'text/javascript'})));
+const M = JSON.parse(document.getElementById('meta').textContent), D = JSON.parse(document.getElementById('data').textContent);
+const q = new URLSearchParams(location.hash.slice(1));
+if (q.get('shot')) document.body.classList.add('shot');
+function dec(s, T) { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new T(u.buffer); }
+const hex = h => [parseInt(h.slice(1, 3), 16)/255, parseInt(h.slice(3, 5), 16)/255, parseInt(h.slice(5, 7), 16)/255];
+const c = dec(D.c, Float32Array), n = dec(D.n, Int8Array), t = dec(D.t1, Int8Array), j = dec(D.j, Uint8Array), s = dec(D.s, Uint8Array), NP = j.length;
+const W = () => innerWidth, H = () => innerHeight;
+const renderer = new THREE.WebGLRenderer({canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true}); renderer.setPixelRatio(1); renderer.setClearColor(0xffffff);
+const scene = new THREE.Scene();
+const mat = new THREE.ShaderMaterial({side: THREE.DoubleSide, vertexShader: `attribute vec3 col; attribute float hatch; varying vec3 vC; varying float vH; void main(){vC=col;vH=hatch;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+  fragmentShader: `varying vec3 vC; varying float vH; void main(){ vec3 k=vC; if(vH>0.5){ float m=mod(gl_FragCoord.x+gl_FragCoord.y,7.0); k = m<3.0 ? vec3(0.533,0.529,0.502) : vec3(0.906,0.898,0.875);} gl_FragColor=vec4(k,1.0);} `});
+function frame(i) { const N = [n[3*i]/127, n[3*i+1]/127, n[3*i+2]/127]; let U = [t[3*i]/127, t[3*i+1]/127, t[3*i+2]/127]; const d = U[0]*N[0]+U[1]*N[1]+U[2]*N[2]; U = [U[0]-d*N[0], U[1]-d*N[1], U[2]-d*N[2]];
+  let l = Math.hypot(...U); if (l < 1e-6) { U = Math.abs(N[2]) < .9 ? [N[1], -N[0], 0] : [0, N[2], -N[1]]; l = Math.hypot(...U); } U = U.map(x => x/l); const V = [N[1]*U[2]-N[2]*U[1], N[2]*U[0]-N[0]*U[2], N[0]*U[1]-N[1]*U[0]]; return [U, V]; }
+function quadMesh(items) { // items: [cx,cy,cz, Ux.., Vx.., half, rgb, hatch]
+  const P = new Float32Array(items.length*18), C = new Float32Array(items.length*18), Hh = new Float32Array(items.length*6); let k = 0;
+  for (const [o, U, V, h, rgb, ht] of items) { const cs = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]];
+    for (const [a, b] of cs) { for (let x = 0; x < 3; x++) { P[k*3+x] = o[x] + h*(a*U[x] + b*V[x]); C[k*3+x] = rgb[x]; } Hh[k] = ht; k++; } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('col', new THREE.BufferAttribute(C, 3)); g.setAttribute('hatch', new THREE.BufferAttribute(Hh, 1)); return new THREE.Mesh(g, mat); }
+const JC = M.judg_colours.map(x => hex(x.c)), EC = M.eval_colours.map(x => hex(x.c));
+const F = []; for (let i = 0; i < NP; i++) F.push(frame(i));
+const judg = []; for (let i = 0; i < NP; i++) judg.push([[c[3*i], c[3*i+1], c[3*i+2]], F[i][0], F[i][1], .125, JC[j[i]], 0]);
+const ev = []; const off = [-2, -1, 0, 1, 2].map(x => x*.05);
+for (let i = 0; i < NP; i++) { const st = s.subarray(25*i, 25*i+25); const o = [c[3*i], c[3*i+1], c[3*i+2]], [U, V] = F[i];
+  if (st.every(x => x === st[0])) ev.push([o, U, V, .125, EC[st[0]], st[0] === 2 ? 1 : 0]);
+  else for (let k = 0; k < 25; k++) { const a = off[k%5], b = off[Math.floor(k/5)]; ev.push([[o[0]+a*U[0]+b*V[0], o[1]+a*U[1]+b*V[1], o[2]+a*U[2]+b*V[2]], U, V, .025, EC[st[k]], st[k] === 2 ? 1 : 0]); } }
+const L = {judg: quadMesh(judg), eval: quadMesh(ev)};
+if (D.pc) { const pc = dec(D.pc, Float32Array), pn = dec(D.pn, Int8Array), pt = dec(D.pt1, Int8Array), it = [], rgb = hex(M.prior_colour);
+  for (let i = 0; i < pc.length/3; i++) { const N = [pn[3*i]/127, pn[3*i+1]/127, pn[3*i+2]/127]; let U = [pt[3*i]/127, pt[3*i+1]/127, pt[3*i+2]/127]; const d = U[0]*N[0]+U[1]*N[1]+U[2]*N[2]; U = [U[0]-d*N[0], U[1]-d*N[1], U[2]-d*N[2]]; const l = Math.hypot(...U) || 1; U = U.map(x => x/l); const V = [N[1]*U[2]-N[2]*U[1], N[2]*U[0]-N[0]*U[2], N[0]*U[1]-N[1]*U[0]];
+    it.push([[pc[3*i], pc[3*i+1], pc[3*i+2]], U, V, .125, rgb, 0]); } L.prior = quadMesh(it); }
+for (const [key, col] of [['img', M.image_colour], ['gt', M.truth_colour]]) { if (!D[key]) continue; const a = dec(D[key], Uint16Array), P = new Float32Array(a.length);
+  for (let i = 0; i < a.length; i++) P[i] = M.lo[i%3]*0 + a[i]/65535*M.ext[i%3] + M.qlo[i%3]; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+  L[key] = new THREE.Points(g, new THREE.PointsMaterial({color: col, size: 1.6, sizeAttenuation: false})); }
+const NAMES = {judg: '판단 분류', eval: '평가', prior: '사전 정보 면', img: '영상 점', gt: '참값 점'};
+const on = new Set((q.get('layers') || 'eval').split(','));
+const ui = document.getElementById('ui'); ui.innerHTML = `<b>${M.title}</b>` + Object.keys(L).map(k => `<label><input type=checkbox data-k="${k}" ${on.has(k) ? 'checked' : ''}> ${NAMES[k]}</label>`).join('') +
+  `<label>방위 <input id=az type=range min=0 max=359 value="${q.get('az') || 45}"></label><label>고도 <input id=el type=range min=5 max=89 value="${q.get('el') || 35}"></label>`;
+for (const [k, o] of Object.entries(L)) { o.visible = on.has(k); scene.add(o); }
+ui.querySelectorAll('input[type=checkbox]').forEach(e => e.onchange = () => { L[e.dataset.k].visible = e.checked; legend(); draw(); });
+function legend() { const vis = k => L[k] && L[k].visible; let h = '';
+  if (vis('judg')) h += '<b>판단 분류</b><br>' + M.judg_colours.map((x, i) => `<span class=sw style="background:${x.c}"></span>${x.name} ${M.areas.judg[i].toLocaleString(undefined, {maximumFractionDigits: 1})} m²`).join('<br>') + '<br>';
+  if (vis('eval')) h += '<b>평가(τ ' + M.tau + ' m)</b><br>' + M.eval_colours.map((x, i) => `<span class="sw ${i === 2 ? 'hatch' : ''}" style="${i === 2 ? '' : 'background:' + x.c}"></span>${x.name} ${M.areas.eval[i].toLocaleString(undefined, {maximumFractionDigits: 1})} m²`).join('<br>') + '<br>';
+  if (vis('prior')) h += `<span class=sw style="background:${M.prior_colour}"></span>사전 정보 면<br>`; if (vis('img')) h += `<span class=sw style="background:${M.image_colour}"></span>영상 점<br>`; if (vis('gt')) h += `<span class=sw style="background:${M.truth_colour}"></span>참값 점<br>`;
+  document.getElementById('leg').innerHTML = h; }
+const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -1e4, 1e4); cam.up.set(0, 0, 1); let zoom = 1;
+const B = M.bbox; const ctr = new THREE.Vector3((B[0]+B[3])/2, (B[1]+B[4])/2, (B[2]+B[5])/2);
+function place() { const az = +document.getElementById('az').value*Math.PI/180, el = +document.getElementById('el').value*Math.PI/180;
+  const dir = new THREE.Vector3(Math.cos(el)*Math.cos(az), Math.cos(el)*Math.sin(az), Math.sin(el)); cam.position.copy(ctr).addScaledVector(dir, 500); cam.lookAt(ctr); cam.updateMatrixWorld();
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const x of [B[0], B[3]]) for (const y of [B[1], B[4]]) for (const z of [B[2], B[5]]) { const v = new THREE.Vector3(x, y, z).applyMatrix4(cam.matrixWorldInverse); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
+  const a = W()/H(), cx = (x0+x1)/2, cy = (y0+y1)/2; let hw = (x1-x0)/2*1.06, hh = (y1-y0)/2*1.06; if (hw/hh > a) hh = hw/a; else hw = hh*a; hw /= zoom; hh /= zoom;
+  cam.left = cx-hw; cam.right = cx+hw; cam.top = cy+hh; cam.bottom = cy-hh; cam.updateProjectionMatrix(); }
+const lab = document.getElementById('lab');
+function draw() { renderer.setSize(W(), H(), false); lab.width = W(); lab.height = H(); place(); renderer.render(scene, cam);
+  const x = lab.getContext('2d'); x.clearRect(0, 0, W(), H());
+  if (q.get('marks') !== '0') for (const mk of M.marks) { const v = new THREE.Vector3(...mk.p).project(cam); const px = (v.x+1)/2*W(), py = (1-v.y)/2*H();
+    x.beginPath(); x.arc(px, py, 11, 0, 7); x.fillStyle = '#ffffff'; x.fill(); x.lineWidth = 2; x.strokeStyle = '#2C2C2A'; x.stroke(); x.fillStyle = '#2C2C2A'; x.font = 'bold 13px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(mk.k, px, py+.5); }
+  document.getElementById('cap').textContent = `${M.title} · 방위 ${document.getElementById('az').value}° 고도 ${document.getElementById('el').value}°`; }
+document.getElementById('az').oninput = draw; document.getElementById('el').oninput = draw;
+let drag = null; lab.style.pointerEvents = 'none';
+document.getElementById('c').onpointerdown = e => drag = [e.clientX, e.clientY]; onpointerup = () => drag = null;
+onpointermove = e => { if (!drag) return; const az = document.getElementById('az'), el = document.getElementById('el'); az.value = ((+az.value - (e.clientX-drag[0])*.4) % 360 + 360) % 360; el.value = Math.max(5, Math.min(89, +el.value + (e.clientY-drag[1])*.3)); drag = [e.clientX, e.clientY]; draw(); };
+document.getElementById('c').onwheel = e => { zoom *= e.deltaY < 0 ? 1.15 : 1/1.15; draw(); e.preventDefault(); };
+onresize = draw; legend(); draw(); window.__ready = true; document.title = 'ready';
+</script></body></html>
