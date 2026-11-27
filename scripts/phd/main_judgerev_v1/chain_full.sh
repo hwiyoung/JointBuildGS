@@ -1,12 +1,13 @@
 #!/bin/bash
 # 151동 사슬(JR_STAGE=full, 평가 v2 = 사용자 결정): 갈래 가 판정 사슬(chain_ev151) 끝 + 갈래 나 j3 컨테이너 끝
 #  -> j2(2.1 C 채움) -> j8(덧붙임 1 갈래 가) -> j3c(덧붙임 1 갈래 나) -> j4(조각) -> j5f(v2 평가) -> j6(v2 표). 실패하면 멈춤.
-# 사용: chain_full.sh <FAST_DIR> <j3 컨테이너 이름>
-set -e; cd "$(dirname "$0")"; O=../../../../JointBuildGS-artifacts/phase-payloads/phd/main_judgerev_v1/PHD-MAIN-JUDGEREV-v1; P=../../../docs/experiments/phd/main_judgerev_v1/progress.md; F=$1; J3=$2
+# 사용: chain_full.sh <FAST_DIR> <j3 컨테이너 이름, 쉼표로 여럿>
+set -e; cd "$(dirname "$0")"; O=../../../../JointBuildGS-artifacts/phase-payloads/phd/main_judgerev_v1/PHD-MAIN-JUDGEREV-v1; P=../../../docs/experiments/phd/main_judgerev_v1/progress.md; F=$1; J3S=$2
 until grep -qE "ALL DONE|CHAIN FAIL" $O/logs/chain_ev151.log 2>/dev/null; do sleep 60; done
 grep -q "CHAIN FAIL" $O/logs/chain_ev151.log && { echo "CHAIN FAIL ev151"; exit 1; }
-while [ -n "$(docker ps -q -f name=$J3)" ]; do sleep 60; done
-grep -qE "Traceback|Error" $O/logs/full_j3.log && { echo "CHAIN FAIL j3"; echo "- $(date -Iseconds): 151동 j3 실패(logs/full_j3.log)" >> $P; exit 1; }
+for J3 in ${J3S//,/ }; do while [ -n "$(docker ps -q -f name=$J3)" ]; do sleep 60; done; done
+grep -qE "Traceback|Error" $O/logs/full_j3.log $O/logs/full_j3b.log $O/logs/full_j3c.log && { echo "CHAIN FAIL j3"; echo "- $(date -Iseconds): 151동 j3 실패(logs/full_j3*.log)" >> $P; exit 1; }
+[ "$(ls $O/jr_full/branchb/*.npz | wc -l)" -eq 22 ] || { echo "CHAIN FAIL j3 tiles"; echo "- $(date -Iseconds): 151동 j3 구역 파일이 22개가 아님" >> $P; exit 1; }
 step(){ echo "- $(date -Iseconds): 151동 사슬 $3 시작" >> $P; env JR_STAGE=full $2 FAST_DIR=$F GT_MEM=48g ./run.sh $1 > $O/logs/full_${3}.log 2>&1 || { echo "CHAIN FAIL $3"; echo "- $(date -Iseconds): 151동 사슬 $3 실패(logs/full_$3.log)" >> $P; exit 1; }; echo "CHAIN DONE $3 $(date -Iseconds)"; echo "- $(date -Iseconds): 151동 사슬 $3 끝" >> $P; }
 step j2_fill.py "" j2
 step j8_branchA_add1.py "" j8
