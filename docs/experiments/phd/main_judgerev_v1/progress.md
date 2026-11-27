@@ -242,3 +242,18 @@
 - 2026-11-27T18:34:21+09:00: 151동 갈래 나 빠른 3 시작(cool_spence): 6910_53360 6910_53363 6911_53363
 - 2026-11-27T18:34:36+09:00: 151동 갈래 나 빠른 4 시작(boring_driscoll): 6908_53361 6911_53362 6909_53358 6909_53363 6910_53359
 - 2026-11-27T18:34:36+09:00: 뒤 사슬 chain_full2 를 빠른 넷·남은 느린 것 기다리게 다시 걺
+- 2026-11-27T18:48:27+09:00: 갈래 나 6909_53361: {'tile': '6909_53361', 'range_points': 53191561, 'samples': 1038055, 'no_normal': 39593, 'ring_needed': 997925, 'ring_seconds': 6391, 'fuse_pixels': 36233844, 'step3': 708355, 'seconds': 7641}
+- 2026-11-27T18:48:43+09:00: 151동 갈래 나 느린 competent_mcnulty 지금 구역 끝내고 멈춤
+- 2026-11-27T18:51:04+09:00: 갈래 나 6909_53362: {'tile': '6909_53362', 'range_points': 19998288, 'samples': 603957, 'no_normal': 24527, 'ring_needed': 579394, 'ring_seconds': 367, 'ring_fast': True, 'fuse_pixels': 11362577, 'step3': 434301, 'seconds': 962}
+- 2026-11-27T18:51:04+09:00: 갈래 나 6908_53361: {'tile': '6908_53361', 'range_points': 23545558, 'samples': 351303, 'no_normal': 12139, 'ring_needed': 339111, 'ring_seconds': 308, 'ring_fast': True, 'fuse_pixels': 17220855, 'step3': 263931, 'seconds': 955}
+- 2026-11-27T18:51:55+09:00: 갈래 나 6910_53360: {'tile': '6910_53360', 'range_points': 30086618, 'samples': 739944, 'no_normal': 24563, 'ring_needed': 715169, 'ring_seconds': 487, 'ring_fast': True, 'fuse_pixels': 22794373, 'step3': 561818, 'seconds': 1014}
+- 2026-11-27T18:53:54+09:00: 갈래 나 6911_53362: {'tile': '6911_53362', 'range_points': 6447237, 'samples': 283553, 'no_normal': 13670, 'ring_needed': 269738, 'ring_seconds': 104, 'ring_fast': True, 'fuse_pixels': 3108062, 'step3': 189022, 'seconds': 169}
+- 2026-11-27T18:55:02+09:00: 갈래 나 6910_53363: {'tile': '6910_53363', 'range_points': 7485849, 'samples': 410817, 'no_normal': 14548, 'ring_needed': 396221, 'ring_seconds': 132, 'ring_fast': True, 'fuse_pixels': 3916528, 'step3': 276842, 'seconds': 187}
+- 2026-11-27T18:56:11+09:00: 갈래 나 6911_53363: {'tile': '6911_53363', 'range_points': 2347564, 'samples': 142836, 'no_normal': 9239, 'ring_needed': 133570, 'ring_seconds': 51, 'ring_fast': True, 'fuse_pixels': 1152258, 'step3': 101260, 'seconds': 68}
+- 2026-11-27T18:56:59+09:00: 갈래 나 6909_53358: {'tile': '6909_53358', 'range_points': 7249943, 'samples': 264575, 'no_normal': 8561, 'ring_needed': 255939, 'ring_seconds': 135, 'ring_fast': True, 'fuse_pixels': 4275647, 'step3': 207782, 'seconds': 186}
+- 2026-11-27T18:58:10+09:00: 갈래 나 6909_53363: {'tile': '6909_53363', 'range_points': 2568513, 'samples': 165980, 'no_normal': 8810, 'ring_needed': 157154, 'ring_seconds': 50, 'ring_fast': True, 'fuse_pixels': 1189508, 'step3': 103408, 'seconds': 71}
+- 2026-11-27T19:01:32+09:00: 갈래 나 6910_53359: {'tile': '6910_53359', 'range_points': 9698792, 'samples': 246535, 'no_normal': 7980, 'ring_needed': 238537, 'ring_seconds': 129, 'ring_fast': True, 'fuse_pixels': 6590249, 'step3': 165533, 'seconds': 202}
+- 2026-11-27T19:05:24+09:00: 갈래 나 6909_53360: {'tile': '6909_53360', 'range_points': 26659753, 'samples': 1013292, 'no_normal': 42806, 'ring_needed': 970325, 'ring_seconds': 519, 'ring_fast': True, 'fuse_pixels': 22090736, 'step3': 672482, 'seconds': 860}
+- 2026-11-27T19:05:52+09:00: 갈래 나 6908_53362: {'tile': '6908_53362', 'range_points': 863018, 'samples': 63576, 'no_normal': 4507, 'ring_needed': 59069, 'ring_seconds': 17, 'ring_fast': True, 'fuse_pixels': 450032, 'step3': 40555, 'seconds': 28}
+- 2026-11-27T19:06:37+09:00: 151동 사슬 j2 시작
+- 2026-11-27 19:08 빠른 판 구역 대조: 6909_53359·6910_53360 에서 점 3,200개씩 원래 Python 판으로 다시 계산 -> status·u·s 저장값과 모두 같음(logs/ringcheck_fasttiles.log). 151동 갈래 나 22구역 끝(18:56~19:06), 뒤 사슬 j2 시작
