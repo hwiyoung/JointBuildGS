@@ -42,13 +42,14 @@ def main():
             for b in sorted(bs, key=lambda b: -A[b][key]):
                 if b not in [p[0] for p in picks]: picks.append((b, nm, '10')); break
         picks += [(b, '더한 건물', 'add') for b in add]
-        for bid, why, scope in picks:
+        pk = {b: w for b, w, _ in picks}; allb = [(b, pk.get(b, ''), '10') for b in sorted(bs)] + [(b, '더한 건물', 'add') for b in add]  # 뷰어 = 10동 + 더한 두 동 모두, 단면 = 고른 건물만
+        for bid, why, scope in allb:
             Tm = Timer(); t = t10 if scope == '10' else ta; m = t['b'] == bid; rows = np.flatnonzero(m); pc_ = t['piece'][rows][::25]; st = t['status'][rows].reshape(-1, 25); jg = t['judg'][rows][::25]
             c = pcs['c'][pc_]; nr = pcs['n'][pc_]; t1 = pcs['t1'][pc_]; sg = pcs['sigma'][pc_]
             # 넓이 점검: 채점 집계(점 셈) 대 뷰어 자료(조각 칸 셈)
             agg = [float(((t['b'] == bid) & (t['status'] == k)).sum())/400 for k in range(3)]; vw = [float((st == k).sum())/400 for k in range(3)]
             jar = [float((jg == k).sum())*0.0625 for k in JORD]
-            areas.append(dict(prior=PN[prior], building=bid, why=why, correct_m2=agg[0], wrong_m2=agg[1], unmeasurable_m2=agg[2], viewer_correct_m2=vw[0], viewer_wrong_m2=vw[1], viewer_unmeasurable_m2=vw[2], equal=bool(np.allclose(agg, vw)), **{f'{JN[k]}_m2': a for k, a in zip(JORD, jar)}))
+            if why: areas.append(dict(prior=PN[prior], building=bid, why=why, correct_m2=agg[0], wrong_m2=agg[1], unmeasurable_m2=agg[2], viewer_correct_m2=vw[0], viewer_wrong_m2=vw[1], viewer_unmeasurable_m2=vw[2], equal=bool(np.allclose(agg, vw)), **{f'{JN[k]}_m2': a for k, a in zip(JORD, jar)}))
             lo = c.min(0) - 1.0; hi = c.max(0) + 1.0; box = np.r_[lo - [2, 2, 2], hi + [2, 2, 2]]; rng = np.random.default_rng([R3['sparsification']['seed'], PRIORS.index(prior), len(rows)])
             tiles = Bf[bid]['tiles']; img, nimg = tile_pts(tiles, 'mvs_a', box, 300000, rng); gt, ngt = tile_pts(tiles, 'gt', box, 300000, rng)
             P = loadz(inp('patches', prior=prior), ['centre', 'normal', 'tangent1', 'prior_height_m', 'building']); pm = (P['building'] == bid) & np.isfinite(P['prior_height_m']) & np.isfinite(P['normal']).all(1)
@@ -60,19 +61,20 @@ def main():
                 cand = np.flatnonzero(wr & (jg == k))
                 if not len(cand): continue
                 cnt = cKDTree(c[cand]).query_ball_point(c[cand], 1.0, return_length=True); i0 = cand[int(np.argmax(cnt))]; marks.append(dict(k=len(marks) + 1, judg=JN[k], i=int(i0), p=(c[i0] - lo).tolist()))
+            if not why: marks = []  # 단면 번호는 고른 건물(fig12·fig15)에만
             ext = np.maximum(hi - lo + 4, 1e-3); ql = lo - 2
             q16 = lambda X: np.clip(np.round((X - ql)/ext*65535), 0, 65535).astype('<u2')
             Dd = dict(c=b64((c - lo).astype('<f4')), n=b64(np.round(nr*127).astype('i1')), t1=b64(np.round(t1*127).astype('i1')), j=b64(np.array([JORD.index(x) for x in jg], np.uint8)), s=b64(st.astype(np.uint8)),
                       pc=b64((pb - lo).astype('<f4')), pn=b64(np.round(P['normal'][pm]*127).astype('i1')), pt1=b64(np.round(np.nan_to_num(P['tangent1'][pm])*127).astype('i1')), img=b64(q16(img)), gt=b64(q16(gt)))
             name = f"{PN[prior].replace(' ', '')}_{bid.replace('DEBY_LOD2_', '')}"
-            meta = dict(title=f"{bid.replace('DEBY_LOD2_', '')} · {PN[prior]} · 새 판 ({why})", building=bid, prior=prior, why=why, tau=0.15, lo=[0, 0, 0], qlo=(ql - lo).tolist(), ext=ext.tolist(), bbox=np.r_[c.min(0) - lo, c.max(0) - lo].tolist(),
+            meta = dict(title=f"{bid.replace('DEBY_LOD2_', '')} · {PN[prior]} · 새 판" + (f" ({why})" if why else ''), picked=bool(why), building=bid, prior=prior, why=why, tau=0.15, lo=[0, 0, 0], qlo=(ql - lo).tolist(), ext=ext.tolist(), bbox=np.r_[c.min(0) - lo, c.max(0) - lo].tolist(),
                         judg_colours=[dict(name=JN[k], c=JCOL[k]) for k in JORD], eval_colours=[dict(name=a, c=b) for a, b in ECOL], prior_colour=PRIOR_C, image_colour=IMG_C, truth_colour=GT_C,
                         areas=dict(judg=jar, eval=vw), marks=[dict(k=x['k'], judg=x['judg'], p=x['p']) for x in marks], points=dict(image_total=nimg, image_shown=len(img), truth_total=ngt, truth_shown=len(gt)), pieces=int(len(pc_)), origin_local_m=lo.tolist())
             html = tpl.replace('/*THREE*/', three).replace('/*META*/', json.dumps(meta, ensure_ascii=False)).replace('/*DATA*/', json.dumps(Dd)); (VD/f'{name}.html').write_text(html)
             dump(VD/f'{name}.json', dict(at=now(), file=f'{name}.html', mb=(VD/f'{name}.html').stat().st_size/1e6, **{k: v for k, v in meta.items() if k not in ('judg_colours', 'eval_colours')}, scientific_verdict=None))
-            idx.append(dict(file=f'{name}.html', prior=PN[prior], building=bid, why=why, pieces=int(len(pc_)), marks=len(marks)))
+            idx.append(dict(file=f'{name}.html', prior=PN[prior], building=bid, why=why, picked=bool(why), pieces=int(len(pc_)), marks=len(marks)))
             # fig15 단면: 고른 자리마다
-            sections(name, meta['title'], marks, c, nr, t1, sg, jg, st, pb, img_all(tiles, box), gt_all(tiles, box), lo)
+            if why: sections(name, meta['title'], marks, c, nr, t1, sg, jg, st, pb, img_all(tiles, box), gt_all(tiles, box), lo)
             print('VIEW', name, len(pc_), len(marks), round(Tm.s()), flush=True); jprogress(f'묶음 아 뷰어·단면 {name}: 조각 {len(pc_):,}, 단면 {len(marks)}, {Tm.s():.0f} s')
         del t10, ta
     write('아', 't16_fig12_areas', pd.DataFrame(areas), 'fig12 건물: 채점 집계(목표 점 셈/400) 대 뷰어 자료(조각 5 x 5 칸 셈/400) 넓이 m², 판단 분류 넓이(조각 x 0.0625 m²)')
@@ -118,7 +120,8 @@ def fig13():
             m = bl == bid; fig, ax = plt.subplots(figsize=(4, 4)); P = loadz(inp('patches', prior=prior), ['centre', 'building']); pm = P['building'] == bid
             ax.scatter(P['centre'][pm, 0], P['centre'][pm, 1], s=.3, c='#E7E5DF', lw=0, rasterized=True)
             for g_, (gn, gc) in enumerate(zip(GN, GC)):
-                mm = m & (gr == g_); ax.scatter(pcs['c'][up[mm], 0], pcs['c'][up[mm], 1], s=1.2, c=gc, lw=0, label=f'{gn} {mm.sum()*0.0625:,.1f} m²', rasterized=True)
+                mm = m & (gr == g_); ax.scatter(pcs['c'][up[mm], 0], pcs['c'][up[mm], 1], s=1.2, c=gc, lw=0, label=gn, rasterized=True)
             ax.set_aspect('equal'); ax.legend(fontsize=6, markerscale=5, loc='upper right'); ax.set_title(f"{bid.replace('DEBY_LOD2_', '')} · {PN[prior]} · 신규 무리", fontsize=8); ax.tick_params(labelsize=5)
+            fig.text(.5, -.01, ' · '.join(f"{gn} {((bl == bid) & (gr == i)).sum()*0.0625:,.1f} m²" for i, gn in enumerate(GN)), ha='center', fontsize=6)
             save(fig, f"fig13_newface_groups_{PN[prior].replace(' ', '')}_{bid.replace('DEBY_LOD2_', '')}", dict(source='jr/eval_v3/newface_groups.npz', background='사전 정보 패치 중심(연회색)', areas={gn: float(((bl == bid) & (gr == i)).sum())*0.0625 for i, gn in enumerate(GN)}))
 if __name__ == '__main__': main()

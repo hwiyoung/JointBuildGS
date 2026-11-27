@@ -54,9 +54,9 @@ const ui = document.getElementById('ui'); ui.innerHTML = `<b>${M.title}</b>` + O
   `<label>방위 <input id=az type=range min=0 max=359 value="${q.get('az') || 45}"></label><label>고도 <input id=el type=range min=5 max=89 value="${q.get('el') || 35}"></label>`;
 for (const [k, o] of Object.entries(L)) { o.visible = on.has(k); scene.add(o); }
 ui.querySelectorAll('input[type=checkbox]').forEach(e => e.onchange = () => { L[e.dataset.k].visible = e.checked; legend(); draw(); });
-function legend() { const vis = k => L[k] && L[k].visible; let h = '';
-  if (vis('judg')) h += '<b>판단 분류</b><br>' + M.judg_colours.map((x, i) => `<span class=sw style="background:${x.c}"></span>${x.name} ${M.areas.judg[i].toLocaleString(undefined, {maximumFractionDigits: 1})} m²`).join('<br>') + '<br>';
-  if (vis('eval')) h += '<b>평가(τ ' + M.tau + ' m)</b><br>' + M.eval_colours.map((x, i) => `<span class="sw ${i === 2 ? 'hatch' : ''}" style="${i === 2 ? '' : 'background:' + x.c}"></span>${x.name} ${M.areas.eval[i].toLocaleString(undefined, {maximumFractionDigits: 1})} m²`).join('<br>') + '<br>';
+function legend() { const vis = k => L[k] && L[k].visible; let h = ''; const NUM = !q.get('shot');  // 갈무리(그림)에서는 이름만, 숫자는 그림 아래 한 줄
+  if (vis('judg')) h += '<b>판단 분류</b><br>' + M.judg_colours.map((x, i) => `<span class=sw style="background:${x.c}"></span>${x.name}${NUM ? ' ' + M.areas.judg[i].toLocaleString(undefined, {maximumFractionDigits: 1}) + ' m²' : ''}`).join('<br>') + '<br>';
+  if (vis('eval')) h += (NUM ? '<b>평가(τ ' + M.tau + ' m)</b><br>' : '<b>평가</b><br>') + M.eval_colours.map((x, i) => `<span class="sw ${i === 2 ? 'hatch' : ''}" style="${i === 2 ? '' : 'background:' + x.c}"></span>${x.name}${NUM ? ' ' + M.areas.eval[i].toLocaleString(undefined, {maximumFractionDigits: 1}) + ' m²' : ''}`).join('<br>') + '<br>';
   if (vis('prior')) h += `<span class=sw style="background:${M.prior_colour}"></span>사전 정보 면<br>`; if (vis('img')) h += `<span class=sw style="background:${M.image_colour}"></span>영상 점<br>`; if (vis('gt')) h += `<span class=sw style="background:${M.truth_colour}"></span>참값 점<br>`;
   document.getElementById('leg').innerHTML = h; }
 const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -1e4, 1e4); cam.up.set(0, 0, 1); let zoom = 1;
@@ -71,7 +71,7 @@ function draw() { renderer.setSize(W(), H(), false); lab.width = W(); lab.height
   const x = lab.getContext('2d'); x.clearRect(0, 0, W(), H());
   if (q.get('marks') !== '0') for (const mk of M.marks) { const v = new THREE.Vector3(...mk.p).project(cam); const px = (v.x+1)/2*W(), py = (1-v.y)/2*H();
     x.beginPath(); x.arc(px, py, 11, 0, 7); x.fillStyle = '#ffffff'; x.fill(); x.lineWidth = 2; x.strokeStyle = '#2C2C2A'; x.stroke(); x.fillStyle = '#2C2C2A'; x.font = 'bold 13px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(mk.k, px, py+.5); }
-  document.getElementById('cap').textContent = `${M.title} · 방위 ${document.getElementById('az').value}° 고도 ${document.getElementById('el').value}°`; }
+  if (q.get('shot')) document.getElementById('cap').style.display = 'none'; document.getElementById('cap').textContent = `${M.title} · 방위 ${document.getElementById('az').value}° 고도 ${document.getElementById('el').value}°`; }
 document.getElementById('az').oninput = draw; document.getElementById('el').oninput = draw;
 let drag = null; lab.style.pointerEvents = 'none';
 document.getElementById('c').onpointerdown = e => drag = [e.clientX, e.clientY]; onpointerup = () => drag = null;
