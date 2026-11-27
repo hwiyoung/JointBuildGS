@@ -1,0 +1,96 @@
+{
+ "at": "2026-11-28T00:29:56+09:00",
+ "figure": "fig15_section_v2_B173주변_4959326_항공LiDAR",
+ "source": "저장 평가 값·조각·점",
+ "slab_m": 0.25,
+ "band": "±1.96σ",
+ "sections": [
+  {
+   "k": 1,
+   "judg": "일치",
+   "centre_local_m": [
+    33.922,
+    51.925,
+    12.677
+   ],
+   "normal": [
+    -0.091,
+    -0.235,
+    0.968
+   ],
+   "sigma_m": 0.045719668907089485,
+   "wrong_points_of_25": 25,
+   "near_pieces": 30
+  },
+  {
+   "k": 2,
+   "judg": "변화",
+   "centre_local_m": [
+    26.578,
+    23.431,
+    13.049
+   ],
+   "normal": [
+    0.179,
+    -0.055,
+    0.982
+   ],
+   "sigma_m": 0.018606275126455227,
+   "wrong_points_of_25": 25,
+   "near_pieces": 39
+  },
+  {
+   "k": 3,
+   "judg": "신규",
+   "centre_local_m": [
+    9.577,
+    12.796,
+    12.295
+   ],
+   "normal": [
+    -0.424,
+    -0.905,
+    -0.037
+   ],
+   "sigma_m": 0.027523494519554468,
+   "wrong_points_of_25": 21,
+   "near_pieces": 43
+  },
+  {
+   "k": 4,
+   "judg": "미관측",
+   "centre_local_m": [
+    20.201,
+    17.941,
+    13.22
+   ],
+   "normal": [
+    0.072,
+    0.009,
+    0.997
+   ],
+   "sigma_m": null,
+   "wrong_points_of_25": 25,
+   "near_pieces": 26
+  },
+  {
+   "k": 5,
+   "judg": "오관측",
+   "centre_local_m": [
+    30.901,
+    51.921,
+    14.343
+   ],
+   "normal": [
+    -0.014,
+    -0.009,
+    1.0
+   ],
+   "sigma_m": 0.010014817118644714,
+   "wrong_points_of_25": 17,
+   "near_pieces": 28
+  }
+ ],
+ "note": "굵은 선 = 고른 조각, 선 색 = 판단 분류, 띠 = ±1.96σ",
+ "scientific_verdict": null
+}
