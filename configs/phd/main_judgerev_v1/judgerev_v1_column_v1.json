@@ -1,0 +1,28 @@
+{
+ "task_id": "PHD-MAIN-JUDGEREV-v1 덧붙임 3(일치 검정 기둥을 패치에 맞추기, 기둥 길이, 묶음 차)",
+ "created_at": "2026-11-28",
+ "scientific_verdict": null,
+ "no_training": true,
+ "inherits": "judgerev_v1.json, judgerev_v1_rescore_v3.json, judgerev_v1_add2_v4.json(잠금 그대로). 채점 규칙 B 본값·규칙 A 비교, 문턱 0.15·0.30 m, 1단계·1+2단계 정의, 패치 면 평가",
+ "settings": {
+  "설정 0": {"base": "원", "radius_m": {"roof": [0.075, "O"], "wall": [0.125, "O"]}, "half_length_m": {"roof": [10.0, "O"], "wall": [5.0, "O"]}},
+  "설정 1": {"base": "패치 밑면", "half_length_m": {"roof": [10.0, "O"], "wall": [5.0, "O"]}},
+  "설정 1-원": {"base": "원", "radius_m": {"roof": [0.125, "S"], "wall": [0.125, "S"]}, "half_length_m": {"roof": [10.0, "O"], "wall": [5.0, "O"]}},
+  "설정 2": {"base": "패치 밑면", "half_length_m": {"roof": [5.0, "S"], "wall": [2.5, "S"]}},
+  "설정 3": {"base": "패치 밑면", "half_length_m": {"roof": [20.0, "S"], "wall": [10.0, "S"]}}
+ },
+ "base": {
+  "LoD2": ["면 위 한 변 0.25 m 정사각형, 축 = 패치 tangent1(법선에 직교화)과 법선 x tangent1. 패치를 놓은 면 격자(prior_propagation build_plane_store, 칸 = 면 평면의 0.25 m 정사각형)와 같음", "A"],
+  "ALS": ["수평 0.25 m 격자 칸을 패치 평면으로 올린 조각: 점을 패치 평면에 법선으로 내린 자리의 XY 가 패치 중심 XY ± 0.125 m 안. 패치를 놓은 방법(build_tin_store: 수평 격자, 넓이 = 0.0625 / |n_z|)을 따름", "A"],
+  "new_piece": ["조각의 법선 평면 위 한 변 0.25 m 정사각형, 축 = j4 perp_t1(법선), 중심 = 표본점(조각을 놓은 자리와 같음)", "A"],
+  "off_grid_patch": ["격자 칸 가운데가 아닌 패치(면에 칸이 없어 무게중심에 놓은 패치): LoD2 한 변 √넓이 정사각형, 항공 LiDAR 한 변 √(넓이 x |n_z|) 수평 칸", "A"]
+ },
+ "applies_to": ["① 일치 검정(점 수 4 이상, 평균 법선 거리, C 채움 표준편차), ③ 창 시작 점(① 다르다 패치), 신규 면 찾기 ⓐ(기준 위치·점 수·C 채움·창 시작 점·목표 위치 ±0.15 m 평균)와 ⓐ 사전 정보 면 교점 찾는 길이. 영상 위치 h_b 는 저장 값(cur), 없으면 그 설정 기둥 평균(앞 규칙 d_mean_2)", "A"],
+ "unchanged": ["패치 자리·수·법선, 검출 한계 식, 최소 점 4, 고리 u_M, σ_P(항공 LiDAR 채움 = 앞 원통 그대로), σ_W, r, ② 가시성, ③ 다수결(창 ±0.15 m, 비율 > 0.5, 4점), 신규 조각 자리·간격·건물 면 거르기, 채점 정의", "O"],
+ "single_runs": ["영상 단독·사전 정보 단독 = 묶음 아 파일 그대로(모든 설정에 씀)", "O"],
+ "reach_bins_m": [[2.5, 5.0, 10.0, 20.0], "S"],
+ "random_image_points": [100000, "S"],
+ "patch_eval": {"fraction_correct_ge": [0.5, "S"], "min_measurable_points": [4, "S"], "tau_m": [0.15, "O"]},
+ "seed": [20261128, "A"],
+ "lock_note": "첫 계산 전 judgerev_v1_column_v1.lock.json 에 sha256"
+}
