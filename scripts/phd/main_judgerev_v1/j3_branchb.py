@@ -27,6 +27,8 @@ def main(only=None):
     shift = {b: np.array(Bf[b].get('als_shift_m', [0, 0, 0]), float) for b in bl}
     tiles = sorted({t for b in bl for t in B[b]['tiles']}) if not only else only
     import ring_kernel as RK; K = RK; K.U.R_ID.update({1.5: 1})
+    FAST = os.environ.get('RING_FAST') == '1'
+    if FAST: import j3r_fast as RF; RF.patch()  # 고리 LMedS 고르기만 C++(같은 답, j3r_ring_check.py 로 확인)
     for t in tiles:
         f = OD/f'{t}.npz'
         if f.exists(): continue
@@ -76,7 +78,7 @@ def main(only=None):
                     for i, r in res:
                         st[i] = r['status']
                         if r['status'] == 0: ru[i] = r['u']; rs[i] = r['s']
-            K.G.clear(); del X; rec['ring_seconds'] = round(T.s() - t1)
+            K.G.clear(); del X; rec['ring_seconds'] = round(T.s() - t1); rec['ring_fast'] = FAST
         out.update(ring_status=st, ring_u=ru, ring_s=rs)
         uM = np.where(st == 0, ru, out['uC']); out['uM'] = uM; out['uM_src'] = np.where(st == 0, 0, np.where(np.isfinite(out['uC']), 1, -1)).astype(np.int8)
         cand_any = np.zeros(N, bool)
