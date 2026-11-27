@@ -6,6 +6,8 @@ R=$(cd "$(dirname "$0")/../../.." && pwd); ART=$(cd "$R/../JointBuildGS-artifact
 EO=$PH/main_judgeeval_v1/PHD-MAIN-JUDGEEVAL-v1; O=$PH/main_judgerev_v1/PHD-MAIN-JUDGEREV-v1/ev151; D=$R/docs/experiments/phd/main_judgerev_v1/ev151; C=$R/configs/phd/main_judgeeval_v1
 mkdir -p "$O/tmp/mpl" "$O/work/full" "$D"; [ -e "$O/vis" ] || ln -s /ev/vis "$O/vis"
 for f in truth.json truth_ALS.npz truth_LoD2.npz; do [ -e "$O/work/full/$f" ] || ln -s /ev/work/full/$f "$O/work/full/$f"; done
+# g15·g20 은 forward_<prior>_ga3.csv.gz 이름이 박혀 있음 -> 같은 g2 가 151동에 쓴 forward151_<prior>.csv.gz(같은 열) 로 연결
+for p in LoD2 ALS; do [ -e "$O/forward_${p}_ga3.csv.gz" ] || ln -s /ev/forward151_${p}.csv.gz "$O/forward_${p}_ga3.csv.gz"; done
 exec docker run --rm --network none --user "$(id -u):$(id -g)" --cpus ${GT_CPUS:-32} --memory ${GT_MEM:-32g} --shm-size 2g \
   --runtime runc -e NVIDIA_VISIBLE_DEVICES=void -e CUDA_VISIBLE_DEVICES= \
   -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONUNBUFFERED=1 -e OMP_NUM_THREADS=4 -e TZ=Asia/Seoul -e GT_STAGE=full -e GT_WORKERS=${GT_WORKERS:-12} -e VIEWER_V=1 \
