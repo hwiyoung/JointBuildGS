@@ -11,15 +11,27 @@ from scipy.spatial import cKDTree
 import j4_targets as J4T
 import j5_eval as J5
 J = jcfg(); EV = J['evaluation']; COS = J5.COS
-ED = Path(os.environ.get("EVAL_OUT") or (JR/"eval")); ED.mkdir(parents=True, exist_ok=True)
+ADDS = os.environ.get('JR_SCOPE') == 'add'
+V2 = os.environ.get('EVAL_V') == '2'
+ED = Path(os.environ.get("EVAL_OUT") or (JR/(("eval_add" if ADDS else "eval") + ("_v2" if V2 else "")))); ED.mkdir(parents=True, exist_ok=True)
 PD = Path(os.environ.get('JR_TMP') or '/out/tmp')/'parts'; PD.mkdir(parents=True, exist_ok=True)
 GEO = ['c', 'n', 't1']
 PRI = [p for p in PRIORS if p in (os.environ.get('JR_PRIORS') or ' '.join(PRIORS)).split()]
 def rowkey(pc):
     K = np.ascontiguousarray(np.c_[pc['c'].astype('<f8'), pc['n'].astype('<f8'), pc['t1'].astype('<f8'), pc['kind'].astype('<f8')])
     return K.view(np.dtype((np.void, K.dtype.itemsize*K.shape[1]))).ravel()
+def key3(X): k = np.floor(X).astype(np.int64) + (1 << 20); return (k[:, 0] << 42) | (k[:, 1] << 21) | k[:, 2]
+def v2_site(G):
+    """v2: 면별 r_g 와 3차원 관측 칸(지역마다 한 번)."""
+    if 'v2' in G: return G['v2']
+    X = G['xyz'].astype(np.float64); roof = G['normal'][:, 2] > .5; rng = np.random.default_rng(J['seed']); out = {}
+    for k, m in ((1, roof), (2, ~roof)):
+        Xs = X[m]; s = rng.choice(len(Xs), min(300000, len(Xs)), replace=False); d, _ = cKDTree(Xs).query(Xs[s], k=2, workers=24); out[k] = float(np.median(d[:, 1]))
+    G['v2'] = dict(spacing=out, rg={k: max(.05, 2*v) for k, v in out.items()}, cells=np.unique(key3(X))); return G['v2']
 def main(plans=None):
-    T = Timer(); SB, B = J5.sites_of_scope(); plans = plans or (J4T.PLANS + [s[0] for s in J4T.SENS]); rec = {}
+    T = Timer(); SB, B = J5.sites_of_scope()
+    if ADDS: Bf = buildings('full'); add = json.loads((JR/'cases_added.json').read_text())['added']; B = {b: Bf[b] for b in add}; SB = {b.replace('DEBY_LOD2_', ''): [b] for b in add}
+    plans = plans or (J4T.PLANS + [s[0] for s in J4T.SENS]); rec = {}
     todo = {p: [pl for pl in plans if not (ED/f'{p}__{pl}.npz').exists()] for p in PRI}
     PCS = {p: {pl: loadz(JR/'pieces'/f'{p}__{pl}.npz') for pl in todo[p]} for p in PRI}
     AM = {}; PP = {}
@@ -38,10 +50,12 @@ def main(plans=None):
             U, first, inv = np.unique(np.concatenate(keys), return_index=True, return_inverse=True)
             uc = {k: np.concatenate([PCS[p][pl][k][sel[pl]] for pl in todo[p]])[first] for k in GEO + ['kind']}
             P_, owner = J5.expand(uc); H = np.where(uc['kind'][owner] == 2, 5., 10.)
+            if V2: vv = v2_site(G); RG = np.where(uc['kind'][owner] == 2, vv['rg'][2], vv['rg'][1])
+            else: RG = np.full(len(P_), rg)
             lo, hi = P_.min(0) - 12, P_.max(0) + 12; gm = ((Xg >= lo) & (Xg <= hi)).all(1); t0 = T.s()
-            a = jr('acc', Xg[gm], np.c_[P_, uc['n'][owner], np.full(len(P_), rg), H, np.full(len(P_), -COS), np.full(len(P_), .30), np.full(len(P_), 5.), np.full(len(P_), .125)], Ng[gm])
+            a = jr('acc', Xg[gm], np.c_[P_, uc['n'][owner], RG, H, np.full(len(P_), -COS), np.full(len(P_), .30), np.full(len(P_), 5.), np.full(len(P_), .125)], Ng[gm])
             nn, _ = cKDTree(Xg[gm]).query(P_, workers=24)
-            UA = dict(dist=np.abs(a[:, 0]).astype(np.float32), nn=nn.astype(np.float32), front=(a[:, 2] > 0) & (uc['kind'][owner] == 2), obs=J5.observed(G, P_)); ta = T.s() - t0
+            UA = dict(dist=np.abs(a[:, 0]).astype(np.float32), nn=nn.astype(np.float32), front=(a[:, 2] > 0) & (uc['kind'][owner] == 2), obs=(np.isin(key3(P_), v2_site(G)['cells']) if V2 else J5.observed(G, P_))); ta = T.s() - t0
             off = 0
             for i, pl in enumerate(todo[p]):
                 t1 = T.s(); pc = {k: v[sel[pl]] for k, v in PCS[p][pl].items()}; ui = inv[off:off + len(sel[pl])]; off += len(sel[pl])
@@ -57,7 +71,7 @@ def main(plans=None):
                     else: bd[:] = False
                 go = dict(dist=np.abs(cp[:, 0]).astype(np.float32), nn=nnb.astype(np.float32), case=caseb, place=placeb, kind=kindb, boundary=bd, site=np.full(len(Xb), site))
                 np.savez(PD/f'{p}__{pl}__{site}.npz', **{f't_{k}': v for k, v in to.items()}, **{f'g_{k}': v for k, v in go.items()})
-                rec[f'{p}|{pl}|{site}'] = dict(r_g=rg, spacing_median=G['spacing_median'], pieces=len(sel[pl]), target_points=len(pidx), truth_building_points=int(len(Xb)))
+                rec[f'{p}|{pl}|{site}'] = dict(eval_v=2 if V2 else 1, r_g=(v2_site(G)['rg'] if V2 else rg), spacing_v2=(v2_site(G)['spacing'] if V2 else None), spacing_median=G['spacing_median'], pieces=len(sel[pl]), target_points=len(pidx), truth_building_points=int(len(Xb)))
                 print('EVF', p, pl, site, rec[f'{p}|{pl}|{site}'], f'판 {T.s() - t1:.0f} s', flush=True)
             jprogress(f'3절 빠른 평가 {site} {PN[p]}: 고유 조각 {len(U)} (판 합 {sum(len(s) for s in sel.values())}), 정확성 한 번 {ta:.0f} s, 지역 누계 {T.s() - ts:.0f} s')
             print('EVF-SITE', p, site, 'unique', len(U), 'sum', sum(len(s) for s in sel.values()), 'acc_s', round(ta), flush=True)
