@@ -3,7 +3,7 @@
      항 = 만난 패치 저장값, u_M = 고리(j3 에서 셈하지 않은 표본점은 여기서 셈), 없으면 C.
      같다 -> 버림, 다르다·비교 값 없음 -> 후보, 한계 없음·기준 값 없음 -> 버리고 셈.
  ⓑ 그대로(땅 위 높이, 고리 흩어짐). ③: 원통 안 영상 점 가운데 기준 위치 ±0.15 m 창의 점(4개 이상), COLMAP 일관 비율 > 0.5(본), 0.3·0.7, 지금 기준(원통 일관 4점).
--> /out/jr/branchb2[_add]/<구역>.npz. 사용: run.sh j3c_branchb_add1.py   (JR_PART=add 면 더한 건물)"""
+-> /out/jr/branchb2[_add]/<구역>.npz. 사용: run.sh j3c_branchb_add1.py   (JR_PART=add 면 더한 건물; JR_TILES='구역 구역 ...' 면 그 구역만 = 나눠 돌리기; RING_FAST=1 이면 고리 LMedS 고르기만 C++, 같은 답)"""
 from jr_common import *
 import multiprocessing as mp
 from scipy.spatial import cKDTree
@@ -15,12 +15,14 @@ def ring_chunk(ids): return [(int(i), K.one_patch(int(i))[1.5]) for i in ids]
 def main():
     global K
     T = Timer(); Bf = buildings('full'); import ring_kernel as RK; K = RK; K.U.R_ID.update({1.5: 1})
+    if os.environ.get('RING_FAST') == '1': import j3r_fast as RF; RF.patch()
+    ONLY = set((os.environ.get('JR_TILES') or '').replace(',', ' ').split())
     P = {p: loadz(inp('patches', prior=p), ['centre', 'normal', 'tangent1', 'prior_height_m', 'building', 'sigma_P', 'sigma_W', 'r_m']) for p in PRIORS}
     fin = {p: np.isin(P[p]['building'], list(Bf)) & np.isfinite(P[p]['prior_height_m']) & np.isfinite(P[p]['normal']).all(1) for p in PRIORS}
     base = {p: P[p]['centre'] + np.nan_to_num(P[p]['prior_height_m'])[:, None]*np.nan_to_num(P[p]['normal']) for p in PRIORS}
     for f in sorted(SRC.glob('*.npz')):
         t = f.stem; o_ = OD/f'{t}.npz'
-        if o_.exists(): continue
+        if o_.exists() or (ONLY and t not in ONLY): continue
         z = loadz(f)
         if 'xyz' not in z: continue
         t0 = T.s(); S = z['xyz']; nr = z['normal']; kind = z['kind']; N = len(S); rad = np.where(kind == 1, .075, .125); H = np.where(kind == 1, 10., 5.); fx = WI/'points'/t/'mvs_a_xyz.npy'
@@ -35,7 +37,7 @@ def main():
                 nk = int(np.searchsorted(Kk, 4.0 ** -k))
                 if nk < 1000: break
                 K.G['levels'][k] = (nk, cKDTree(X[:nk], leafsize=32, balanced_tree=False, compact_nodes=False))
-            with mp.get_context('fork').Pool(24) as pool:
+            with mp.get_context('fork').Pool(int(os.environ.get('JR_WORKERS', '24'))) as pool:
                 for res in pool.imap_unordered(ring_chunk, [miss[i:i+200] for i in range(0, len(miss), 200)]):
                     for i, r in res:
                         st[i] = r['status']

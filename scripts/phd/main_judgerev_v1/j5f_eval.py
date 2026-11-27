@@ -5,7 +5,8 @@
  - 완전성 쪽(참값 -> 판의 조각)은 판마다 셈(판의 조각 모음에 달림).
  - jrtool 임시 파일은 JR_TMP(NVMe) 에 둔다(run.sh FAST_DIR).
 지역 결과는 /fast/parts 에 두고, 한 판의 세 지역이 모이면 /out/jr/eval/<prior>__<판>.npz 로 j5 와 같은 꼴로 쓴다.
-사용: FAST_DIR=<nvme 폴더> run.sh j5f_eval.py [판 ...]   (EVAL_OUT=<폴더> 면 그 폴더에 씀: 대조 시험용)"""
+사용: FAST_DIR=<nvme 폴더> run.sh j5f_eval.py [판 ...]   (EVAL_OUT=<폴더> 면 그 폴더에 씀: 대조 시험용)
+나눠 돌리기(151동): JR_SITES=i/k 면 지역 차례 번호 % k == i 인 지역만 셈해 부분 파일만 남기고, JR_CONCAT=1 이면 셈 없이 모든 지역 부분 파일을 이어 씀(값 같음)."""
 from jr_common import *
 from scipy.spatial import cKDTree
 import j4_targets as J4T
@@ -16,6 +17,7 @@ V2 = os.environ.get('EVAL_V') == '2'
 ED = Path(os.environ.get("EVAL_OUT") or (JR/(("eval_add" if ADDS else "eval") + ("_v2" if V2 else "")))); ED.mkdir(parents=True, exist_ok=True)
 PD = Path(os.environ.get('JR_TMP') or '/out/tmp')/'parts'; PD.mkdir(parents=True, exist_ok=True)
 GEO = ['c', 'n', 't1']
+SPLIT = os.environ.get('JR_SITES'); CONCAT = os.environ.get('JR_CONCAT') == '1'
 PRI = [p for p in PRIORS if p in (os.environ.get('JR_PRIORS') or ' '.join(PRIORS)).split()]
 def rowkey(pc):
     K = np.ascontiguousarray(np.c_[pc['c'].astype('<f8'), pc['n'].astype('<f8'), pc['t1'].astype('<f8'), pc['kind'].astype('<f8')])
@@ -33,12 +35,22 @@ def main(plans=None):
     if ADDS: Bf = buildings('full'); add = json.loads((JR/'cases_added.json').read_text())['added']; B = {b: Bf[b] for b in add}; SB = {b.replace('DEBY_LOD2_', ''): [b] for b in add}
     plans = plans or (J4T.PLANS + [s[0] for s in J4T.SENS]); rec = {}
     todo = {p: [pl for pl in plans if not (ED/f'{p}__{pl}.npz').exists()] for p in PRI}
-    PCS = {p: {pl: loadz(JR/'pieces'/f'{p}__{pl}.npz') for pl in todo[p]} for p in PRI}
+    # 나눠 돌리기면 내 지역 건물의 조각만 들고 있음(원래 줄 번호 KEEP 로 piece 값은 같게). 이어 쓰기만이면 조각을 읽지 않음.
+    mine = None
+    if SPLIT: k_, n_ = int(SPLIT.split('/')[0]), int(SPLIT.split('/')[1]); mine = [b for si, (s_, bl_) in enumerate(SB.items()) if si % n_ == k_ for b in bl_]
+    PCS = {p: {} for p in PRI}; KEEP = {p: {} for p in PRI}
+    for p in PRI:
+        for pl in ([] if CONCAT else todo[p]):
+            z = loadz(JR/'pieces'/f'{p}__{pl}.npz'); kp = np.flatnonzero(np.isin(z['building'], mine)) if mine is not None else np.arange(len(z['building']))
+            PCS[p][pl] = {k: v[kp] for k, v in z.items()} if mine is not None else z; KEEP[p][pl] = kp; del z
     AM = {}; PP = {}
     for p in PRI:
         PP[p] = loadz(inp('patches', prior=p), ['place'])['place']; Zc = loadz(JR/f'judgeC_{p}.npz'); am = -3*np.ones(len(PP[p]), np.int16); am[Zc['patch_index']] = Zc['answer']; AM[p] = am
     jprogress(f'3절 빠른 평가 시작: 남은 판 {jsafe({PN[p]: todo[p] for p in PRI})}')
-    for site, blds in SB.items():
+    for si, (site, blds) in enumerate(SB.items()):
+        if CONCAT: break
+        if SPLIT and si % int(SPLIT.split('/')[1]) != int(SPLIT.split('/')[0]): continue
+        if all((PD/f'{p}__{pl}__{site}.npz').exists() for p in PRI for pl in todo[p]): continue  # 이미 낸 지역(다시 시작할 때)
         G = J5.gt_site(blds, B); rg = max(.05, 2*G['spacing_median']); Xg = G['xyz'].astype(np.float64); Ng = G['normal'].astype(np.float64); ts = T.s()
         b = G['bpt']; Xb = Xg[b]; Nb = Ng[b]; Hb = np.where(Nb[:, 2] > .5, 10., 5.); kindb = np.where(Nb[:, 2] > .5, 1, 2).astype(np.int8)
         for p in PRI:
@@ -60,7 +72,7 @@ def main(plans=None):
             for i, pl in enumerate(todo[p]):
                 t1 = T.s(); pc = {k: v[sel[pl]] for k, v in PCS[p][pl].items()}; ui = inv[off:off + len(sel[pl])]; off += len(sel[pl])
                 pidx = (ui[:, None]*25 + np.arange(25)[None, :]).ravel(); own_ = np.repeat(np.arange(len(ui)), 25)
-                to = {k: v[pidx] for k, v in UA.items()}; to['piece'] = sel[pl][own_].astype(np.int64)
+                to = {k: v[pidx] for k, v in UA.items()}; to['piece'] = KEEP[p][pl][sel[pl][own_]].astype(np.int64)
                 for k in ['tau', 'judg', 'case', 'place', 'kind', 'branch']: to[k] = pc[k][own_]
                 to['site'] = np.full(len(pidx), site); Pp_ = P_[pidx]
                 cp = jr('comp', pc['c'], np.c_[Xb, Nb, np.full(len(Xb), EV['completeness']['radius_m'][0]), Hb, np.full(len(Xb), -COS), np.full(len(Xb), .125)], np.c_[pc['n'], pc['t1']])
@@ -76,6 +88,10 @@ def main(plans=None):
             jprogress(f'3절 빠른 평가 {site} {PN[p]}: 고유 조각 {len(U)} (판 합 {sum(len(s) for s in sel.values())}), 정확성 한 번 {ta:.0f} s, 지역 누계 {T.s() - ts:.0f} s')
             print('EVF-SITE', p, site, 'unique', len(U), 'sum', sum(len(s) for s in sel.values()), 'acc_s', round(ta), flush=True)
         del G
+    if SPLIT:  # 나눠 돌리기: 부분 파일과 기록만 남김
+        dump(ED/f"records_part_{SPLIT.replace('/', 'of')}_{'_'.join(PRI)}.json", rec); print('EVF-PART-DONE', SPLIT, round(T.s()), flush=True); return
+    if CONCAT:
+        for f in sorted(ED.glob('records_part_*.json')): rec.update(json.loads(f.read_text()))
     # 판마다 세 지역을 j5 와 같은 차례(SB 차례)로 이어 씀
     for p in PRI:
         for pl in todo[p]:
