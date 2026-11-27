@@ -23,24 +23,24 @@ def fig11():
     axs[0, -1].legend(fontsize=5); [axs[-1, j].set_xlabel('τ (m)') for j in range(4)]; [axs[i, 0].set_ylabel('%') for i in range(3)]
     save(fig, 'fig11_curves_v3', dict(source='tables/아/c11_curves_v3.csv', rule='관측 = 0.5 m 안 참값 점, 정답 없음 뺌, 같은 문턱'))
 def fig14():
-    df = rd('c15_sparsification_curves'); sp = rd('t15_sparsification'); fig, axs = plt.subplots(2, 4, figsize=(11, 4.8), sharex=True)
+    df = rd('c15_sparsification_curves'); sp = rd('t15_sparsification'); cap = []; fig, axs = plt.subplots(2, 4, figsize=(11, 4.8), sharex=True)
     for i, plan in enumerate(['판 4 + C', '새 판']):
         for j, (p, s) in enumerate(UNITS):
             ax = axs[i, j]; g = df[(df.prior == p) & (df.plan == plan) & (df.surface == s) & (df.case == '모든 분류')]
             for k, col, nm in [('sigma', '#D85A30', 'σ'), ('oracle', '#2C2C2A', '이상'), ('random', '#888780', '무작위')]: ax.plot(g.f, g[k], c=col, lw=1, label=nm, ls='-' if k != 'random' else '--')
             r = sp[(sp.prior == p) & (sp.plan == plan) & (sp.surface == s) & (sp.case == '모든 분류')]
             ax.set_title(f'{plan} · {p} {s}', fontsize=7); ax.grid(alpha=.15)
-            if len(r) and np.isfinite(r.AUSE.iloc[0]): ax.text(.02, .04, f'AUSE {r.AUSE.iloc[0]:.3f} · AURG {r.AURG.iloc[0]:.3f}', transform=ax.transAxes, fontsize=6)
+            if len(r) and np.isfinite(r.AUSE.iloc[0]): cap.append(f'{plan} {p} {s} {r.AUSE.iloc[0]:.3f}/{r.AURG.iloc[0]:.3f}')
     axs[0, 0].legend(fontsize=6); [axs[1, j].set_xlabel('뺀 비율 f') for j in range(4)]; [axs[i, 0].set_ylabel('남은 점 오차율 %') for i in range(2)]
+    fig.text(.5, -.02, 'AUSE/AURG: ' + ' · '.join(cap), ha='center', fontsize=6, wrap=True)
     save(fig, 'fig14_sparsification', dict(source='tables/아/c15_sparsification_curves.csv, t15_sparsification.csv'))
     # 분류별(모두)
-    cl = sp[sp.surface == '모두']; fig, axs = plt.subplots(1, 4, figsize=(11, 2.6), sharey=True); cats = ['일치', '변화', '신규', '미관측', '오관측']
+    cl = sp[sp.surface == '모두']; cap2 = []; fig, axs = plt.subplots(1, 4, figsize=(11, 2.6), sharey=True); cats = ['일치', '변화', '신규', '미관측', '오관측']
     for ax, (p, plan) in zip(axs, [(p, pl) for p in ['LoD2', '항공 LiDAR'] for pl in ['판 4 + C', '새 판']]):
         g = cl[(cl.prior == p) & (cl.plan == plan)].set_index('case').reindex(cats); x = np.arange(len(cats))
         ax.bar(x - .2, g.AUSE, .4, color='#D85A30', label='AUSE'); ax.bar(x + .2, g.AURG, .4, color='#378ADD', label='AURG'); ax.set_xticks(x); ax.set_xticklabels(cats, fontsize=6); ax.axhline(0, c='k', lw=.4); ax.set_title(f'{plan} · {p}', fontsize=7)
-        for xi, nd in zip(x, g.sigma_distinct):
-            if np.isfinite(nd) and nd < 5: ax.text(xi, 0, f'σ {int(nd)}값', ha='center', va='bottom', fontsize=5)
-    axs[0].legend(fontsize=6); save(fig, 'fig14_sparsification_classes', dict(source='tables/아/t15_sparsification.csv'))
+        cap2.append(f'{plan} {p} σ 서로 다른 값: ' + ', '.join(f'{c} {int(v)}' for c, v in zip(cats, g.sigma_distinct) if np.isfinite(v)))
+    axs[0].legend(fontsize=6); fig.text(.5, -.06, ' / '.join(cap2), ha='center', fontsize=5.5); save(fig, 'fig14_sparsification_classes', dict(source='tables/아/t15_sparsification.csv'))
 def bars(ax, cats, series, labels):
     w = .8/len(series); x = np.arange(len(cats))
     for i, (v, l) in enumerate(zip(series, labels)): ax.bar(x + (i - (len(series) - 1)/2)*w, v, w, label=l, color=list(PC.values())[i % 7] if l in PC else None)
@@ -69,6 +69,31 @@ def tablefigs():
     col = [c for c in g.columns if c.startswith('R_gain_015_vs_판4C') and '③' not in c]
     if col: bars(axs[2], cats, [g[(g.scope == '10동') & (g.prior == p)].set_index('group').reindex(cats)[col[0]].values for p in ['LoD2', '항공 LiDAR']], ['10동 LoD2', '10동 항공 LiDAR']); axs[2].set_title('더한 완전성 0.15 %p', fontsize=7)
     save(fig, 'fig_t14_newface_groups', dict(source='tables/아/t14_newface_groups.csv'))
+def morefigs():
+    """짝 그림이 없던 표: t12_judgments_v3, t14_newface_groups_sens, t17_change_from_사."""
+    df = rd('t12_judgments_v3'); df = df[(df.scope == '10동') & (df.surface == '모두')]; cats = ['일치', '변화', '신규', '미관측', '오관측']; plans = ['판 4 + C', '새 판', '영상 단독', '사전 정보 단독']
+    fig, axs = plt.subplots(2, 2, figsize=(9, 5), sharey=True)
+    for i, p in enumerate(['LoD2', '항공 LiDAR']):
+        for j, met in enumerate(['P_015', 'P_030']):
+            g = df[df.prior == p]; bars(axs[i, j], cats, [g[g.plan == pl].set_index('judgment').reindex(cats)[met].values for pl in plans], plans); axs[i, j].set_title(f'{p} · 정확성 {met[2:3]}.{met[3:]} m'.replace('0.01', '0.1').replace('0.03', '0.3'), fontsize=7); axs[i, j].set_ylim(0, 100)
+    axs[0, -1].legend(fontsize=5); save(fig, 'fig_t12_judgments_v3', dict(source='tables/아/t12_judgments_v3.csv'))
+    df = rd('t14_newface_groups_sens'); GN = ['건물 아님', '작은 면', '실제 신축·증축']; GC = ['#888780', '#EF9F27', '#7F77DD']; keys = [(sc, p) for sc in ['10동', '더한 두 동'] for p in ['LoD2', '항공 LiDAR']]
+    fig, axs = plt.subplots(1, 4, figsize=(11, 2.6)); cap = []
+    for ax, (sc, p) in zip(axs, keys):
+        g = df[(df.scope == sc) & (df.prior == p)].sort_values('horizontal_m'); x = np.arange(len(g)); b = np.zeros(len(g))
+        for gn, gc in zip(GN, GC): ax.bar(x, g[gn], .6, bottom=b, color=gc, label=gn); b += g[gn].values
+        ax.set_xticks(x); ax.set_xticklabels([f'{h:g} m' for h in g.horizontal_m]); ax.set_title(f'{sc} {p}', fontsize=7)
+        cap.append(f'{sc} {p} 작은 면 ' + '/'.join(f'{v:,.0f}' for v in g['작은 면']))
+    axs[0].set_ylabel('m²'); axs[0].legend(fontsize=5); fig.text(.5, -.04, '수평 거리 0.5/1.0/2.0 m: ' + ' · '.join(cap) + ' m²', ha='center', fontsize=6)
+    save(fig, 'fig_t14_newface_groups_sens', dict(source='tables/아/t14_newface_groups_sens.csv'))
+    df = rd('t17_change_from_사'); st = ['묶음 사', 'τ 0.15 하나로', '정답 없음 뺌', '0.5 m 관측']; fig, axs = plt.subplots(2, 3, figsize=(11, 5), sharey=True)
+    for i, p in enumerate(['LoD2', '항공 LiDAR']):
+        for j, s_ in enumerate(['지붕', '벽', '모두']):
+            ax = axs[i, j]; g = df[(df.prior == p) & (df.surface == s_)]
+            for _, r in g.iterrows(): ax.plot(range(4), [r[f's{k}_P'] for k in range(4)], marker='o', ms=3, lw=1, c=PC.get(r.plan, '#444'), label=r.plan)
+            ax.set_xticks(range(4)); ax.set_xticklabels(st, rotation=20, fontsize=6); ax.set_title(f'{p} {s_}', fontsize=7); ax.grid(alpha=.2); ax.set_ylim(0, 100)
+    axs[0, 0].set_ylabel('정확성 %'); axs[1, 0].set_ylabel('정확성 %'); axs[0, -1].legend(fontsize=5); fig.subplots_adjust(hspace=.5)
+    save(fig, 'fig_t17_change_from_사', dict(source='tables/아/t17_change_from_사.csv'))
 def fig12():
     idx = json.loads((F3/'viewer_v3'/'index.json').read_text())['files']; SH = F3/'viewer_v3'/'shots'
     for e in idx:
@@ -81,8 +106,9 @@ def fig12():
         fig.text(.5, .02, '평가 m²: 맞음 {:.1f} · 틀림 {:.1f} · 잴 수 없음 {:.1f}   판단 m²: '.format(*a['eval']) + ' · '.join(f"{x} {v:.1f}" for x, v in zip(['일치', '변화', '신규', '미관측', '오관측'], a['judg'])), ha='center', fontsize=7)
         save(fig, f'fig12_pair_{nm}', dict(source=f'viewer_v3/{nm}.html 갈무리(헤드리스 크롬, 같은 층·시점)', areas=a, why=meta['why'], marks=meta['marks']))
 if __name__ == '__main__':
-    a = sys.argv[1:] or ['11', '14', 't', '12']
+    a = sys.argv[1:] or ['11', '14', 't', 'm', '12']
     if '11' in a: fig11()
     if '14' in a: fig14()
     if 't' in a: tablefigs()
+    if 'm' in a: morefigs()
     if '12' in a: fig12()
