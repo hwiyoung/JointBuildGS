@@ -9,8 +9,10 @@ EC.C = Path('/evcfg')            # 앞 작업 설정(잠금 확인 그대로)
 from common import *             # noqa
 import common as EC2
 assert EC2.C == Path('/evcfg')
-CJ = Path('/cfg'); JR = Path('/out/jr'); TD = Path('/docs/tables'); FG = Path('/docs/figures')
-for _d in (JR, TD, FG): _d.mkdir(parents=True, exist_ok=True)
+# JR_STAGE: ga3 = 10동(본래, 경로 그대로), full = 151동(앞 작업 판정은 /out/work/full -> ev151, 결과 /out/jr_full, 표·그림 /docs/full/)
+JS = os.environ.get('JR_STAGE') or 'ga3'; assert JS == STAGE, ('JR_STAGE 와 GT_STAGE 가 다름', JS, STAGE)
+CJ = Path('/cfg'); JR = Path('/out/jr' if JS == 'ga3' else f'/out/jr_{JS}'); TD = Path('/docs/tables' if JS == 'ga3' else f'/docs/{JS}/tables'); FG = Path('/docs/figures' if JS == 'ga3' else f'/docs/{JS}/figures')
+for _d in (JR, TD, FG, TD/'사1', TD/'사2', TD/'사4'): _d.mkdir(parents=True, exist_ok=True)
 def jcfg():
     lock = json.loads((CJ/'judgerev_v1.lock.json').read_text()); assert sha(CJ/'judgerev_v1.json') == lock['config_sha256'], 'judgerev config changed after lock'
     return json.loads((CJ/'judgerev_v1.json').read_text())

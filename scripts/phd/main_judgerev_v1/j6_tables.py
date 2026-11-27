@@ -35,7 +35,7 @@ def main():
                     for x in CURVE:
                         p = P_(t['dist'], x, tk); r = P_(g['dist'], x, gk); curve_rows.append(dict(prior=PN[prior], surface=sn, plan=plan, tau=x, P=p, R=r, F=F_(p, r), P_nn=P_(t['nn'], x, tk), R_nn=P_(g['nn'], x, gk)))
             # 점검: 목표 점 수 = 조각 수 x 25 (겹친 칸 하나로 센 뒤)
-            pcs = loadz(JR/'pieces'/f'{prior}__{plan}.npz', ['c', 'building']); B10 = list(buildings('ga3'))
+            pcs = loadz(JR/'pieces'/f'{prior}__{plan}.npz', ['c', 'building']); B10 = list(buildings(JS))
             chk.setdefault('points_eq_area_x400', {})[f'{prior}|{plan}'] = bool(len(t['dist']) == 25*int(np.isin(pcs['building'], B10).sum()))
     write(SUB, 't4_plans', pd.DataFrame(main_rows), '3.4 비교 판(10동). P = 본값 τ(판정별) 정확성 %, R_015·R_030 = 완전성 %, F = 2PR/(P+R). _nn = 3차원 가장 가까운 점 거리(법선 조건 없음). 관측 범위 밖 뺌. 관측 불확실 = 벽 목표 점 앞 0.30~5 m 에 참값 점')
     write(SUB, 't5_cases', pd.DataFrame(case_rows), '3.4 참조 경우별(관측 불확실 넣음). 목표 점 = 조각의 경우, 참값 점 = 든 사전 정보 패치 기둥의 경우(없으면 사전 정보 없음)')
@@ -47,5 +47,6 @@ def main():
     for _, r in acc[acc.plan == '판 4 v2'].iterrows():
         o = ma[(ma.prior == r.prior) & (ma.surface == r.surface) & (ma.case == r.case)]
         if len(o): eq.append(bool(np.isclose(r.target_acc, float(o.target_acc_v2.iloc[0]))))
-    chk['plan4_v2_patch_acc_equals_ma'] = dict(rows=len(eq), equal=all(eq)); chk['seconds'] = T.s(); dump(TD/SUB/'checks_eval.json', chk); jprogress(f'3절 표 끝: {jsafe(chk)}'); print(json.dumps(jsafe(chk), ensure_ascii=False))
+    chk['plan4_v2_patch_acc_equals_ma'] = dict(rows=len(eq), equal=all(eq)) if JS == 'ga3' else None  # 151동: 묶음 마는 10동 표
+    chk['seconds'] = T.s(); dump(TD/SUB/'checks_eval.json', chk); jprogress(f'3절 표 끝: {jsafe(chk)}'); print(json.dumps(jsafe(chk), ensure_ascii=False))
 if __name__ == '__main__': main()

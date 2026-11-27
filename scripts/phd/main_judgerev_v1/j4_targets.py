@@ -31,8 +31,8 @@ def merge(ga, nb_c):
 def dedupe(c):
     g = np.floor(c/0.25).astype(np.int64); _, first = np.unique(g, axis=0, return_index=True); k = np.zeros(len(c), bool); k[first] = True; return k
 def main():
-    T = Timer(); B = buildings('ga3'); Bf = buildings('full'); stages = []; sens_rows = []; pair_rows = []; Bsc = dict(B)
-    if (JR/'cases_added.json').exists(): Bsc.update({b: Bf[b] for b in json.loads((JR/'cases_added.json').read_text())['added']})
+    T = Timer(); B = buildings(JS); Bf = buildings('full'); stages = []; sens_rows = []; pair_rows = []; Bsc = dict(B)
+    if JS == 'ga3' and (JR/'cases_added.json').exists(): Bsc.update({b: Bf[b] for b in json.loads((JR/'cases_added.json').read_text())['added']})
     import g8_score as G8
     for prior in PRIORS:
         Z = loadz(JR/f'judgeC_{prior}.npz'); D_ = loadz(JR/f'judgeD_{prior}.npz'); idx = Z['patch_index']; assert np.array_equal(D_['patch_index'], idx)

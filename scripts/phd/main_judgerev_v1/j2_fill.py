@@ -21,7 +21,7 @@ def acc_rows(d, tm, j, ok, label, prior, rows):
 def main():
     c = cfg(); build_vis(); T = Timer(); rows = []; fills = []; chk = dict(at=now(), scientific_verdict=None, config_sha256=sha(CJ/'judgerev_v1.json'))
     t8 = pd.read_csv('/evdocs/tables/바/t8_uM_candidates.csv'); t8 = t8[(t8.version == '전체') & (t8.unit == '넓이')]
-    B = buildings('ga3'); shift = {b: np.array(r['als_shift_m'], float) for b, r in B.items()}
+    B = buildings(JS); shift = {b: np.array(r['als_shift_m'], float) for b, r in B.items()}
     for prior in PRIORS:
         d = G8.Data(prior, c); N = len(d.idx); S1 = d.S1; S3 = d.S3; F = loadz(O/'work'/STAGE/f'judge4_v2_{prior}.npz'); assert np.array_equal(F['patch_index'], d.idx)
         j4 = F['J4_판 4'].copy(); ok = F['ok_판 4'].copy(); hT = F['hT_판 4'].copy(); tauT = F['tauT_판 4'].copy(); tm = np.array([T4.get(int(x), -1) for x in d.t])
@@ -59,7 +59,7 @@ def main():
                 lab = '판 4 + C' if prior == 'LoD2' else '판 4 + C(u_M 만)'
                 mine = [r for r in rows if r['plan'] == lab and r['prior'] == PN[prior] and r['surface'] == sn and r['case'] == cn]
                 ref = t8[(t8.prior == PN[prior]) & (t8.surface == sn) & (t8.case == cn) & (t8.candidate == '후보 C')]
-                if mine and len(ref): chk.setdefault('first_row', []).append(dict(prior=PN[prior], surface=sn, case=cn, mine=mine[0]['target_acc'], t8=float(ref.target_acc.iloc[0]), equal=bool(np.isclose(mine[0]['target_acc'], float(ref.target_acc.iloc[0])))))
+                if JS == 'ga3' and mine and len(ref): chk.setdefault('first_row', []).append(dict(prior=PN[prior], surface=sn, case=cn, mine=mine[0]['target_acc'], t8=float(ref.target_acc.iloc[0]), equal=bool(np.isclose(mine[0]['target_acc'], float(ref.target_acc.iloc[0])))))
         for sn, sm in [('지붕', d.kind == 1), ('벽', d.kind == 2)]:
             if not sm.any(): continue
             w = d.area
@@ -71,6 +71,6 @@ def main():
         chk.setdefault('step3_new', {})[prior] = dict(patches=int(new3.sum()), unique_pixels=nu); print('FILL', prior, round(T.s()), flush=True)
     write('사1', 't2_fill_area', pd.DataFrame(fills), '2.1 채운 넓이(m², 10동). uM_src: 고리 / C / 없음(원통 점 4개 미만). sP: 저장 / 채움(항공 LiDAR ① 원통 점 표준편차) / 없음. newly_decided = ① 값 없음이던 패치 가운데 L 이 생긴 넓이')
     write('사1', 't2_accuracy', pd.DataFrame(rows), '2.1 판 4 v2 와 판 4 + C 의 판단 정확도·목표 정확도(넓이 %, 전체 판, 패치 기준). 판 4 + C(u_M 만) = 항공 LiDAR 에서 σ_P 채움을 뺀 판 = 덧붙임 3 후보 C')
-    chk['first_row_all_equal'] = all(r['equal'] for r in chk['first_row']); chk['seconds'] = T.s(); dump(TD/'사1'/'checks_2_1.json', chk); jprogress(f"2.1 끝: 첫 줄 같음 {chk['first_row_all_equal']}, {T.s():.0f} s")
+    chk['first_row_all_equal'] = all(r['equal'] for r in chk['first_row']) if JS == 'ga3' else None  # 151동: 대조할 앞 표 없음; chk['seconds'] = T.s(); dump(TD/'사1'/'checks_2_1.json', chk); jprogress(f"2.1 끝: 첫 줄 같음 {chk['first_row_all_equal']}, {T.s():.0f} s")
     print(json.dumps(jsafe(chk), ensure_ascii=False)[:3000])
 if __name__ == '__main__': main()

@@ -7,8 +7,9 @@ from scipy.spatial import cKDTree
 import j4_targets as J4T
 J = jcfg(); EV = J['evaluation']; ED = JR/'eval'; ED.mkdir(parents=True, exist_ok=True); COS = np.cos(np.deg2rad(EV['accuracy']['normal_max_deg'][0]))
 def sites_of_scope():
-    B = buildings('ga3'); out = {}
-    for b, r in B.items(): out.setdefault(J4T.site_of(B, b), []).append(b)
+    B = buildings(JS); out = {}
+    # 151동: 실험 지역 이름 대신 첫 구역으로 묶음(한 묶음이 너무 커지지 않게; 정의는 같음)
+    for b, r in B.items(): out.setdefault(J4T.site_of(B, b) if JS == 'ga3' else sorted(r['tiles'])[0], []).append(b)
     return out, B
 def gt_site(blds, B, cache={}):
     key = tuple(sorted(blds))

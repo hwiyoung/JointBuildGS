@@ -13,7 +13,7 @@ K = None
 def ring_chunk(ids): return [(int(i), K.one_patch(int(i))[1.5]) for i in ids]
 def scope():
     """JR_PART=add 이면 1절에서 더한 건물만(출력 branchb_add), 아니면 10동."""
-    if not ADD: return dict(buildings('ga3'))
+    if not ADD: return dict(buildings(JS))
     add = json.loads((JR/'cases_added.json').read_text())['added']; Bf = buildings('full'); return {b: Bf[b] for b in add}
 def main(only=None):
     global K
