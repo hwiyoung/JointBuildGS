@@ -10,7 +10,7 @@ h2{font-size:12px;margin:12px 0 4px;color:#5F5E5A}
 .b span{font-variant-numeric:tabular-nums}.b .tag{font-size:10px;color:#888780;margin-left:4px}
 .p{display:inline-block;margin-left:4px;padding:1px 6px;border:1px solid #D3D1C7;border-radius:3px;cursor:pointer;font-size:11px;background:#fff}
 .p.on{background:#2C2C2A;color:#fff;border-color:#2C2C2A}
-#empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#888780}
+#empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#888780;pointer-events:none}iframe{position:absolute;inset:0}
 </style></head><body>
 <div id="side"><h1>판단 평가 뷰어 v3</h1><p class="note">새 판 · 평가 τ 0.15 m · 관측 = 0.5 m 안 참값 점.<br>건물과 사전 정보를 누르면 오른쪽에 뜹니다. 층·시점은 바꿔도 이어집니다.<br>번호 = 단면 자리(fig15, 고른 건물만).</p><div id="list"></div></div>
 <div id="main"><div id="empty">왼쪽에서 건물을 고르세요</div><iframe id="v" hidden></iframe></div>
@@ -27,9 +27,9 @@ for (const s of sites) { const h = document.createElement('h2'); h.textContent =
 function open_(e, el) {
   try { if (cur && fr.contentWindow.location.hash) state = fr.contentWindow.location.hash; } catch (x) {}
   document.querySelectorAll('.p.on').forEach(x => x.classList.remove('on')); el.classList.add('on');
-  document.getElementById('empty').textContent = '여는 중…'; fr.hidden = false; fr.src = e.file + state; cur = e; history.replaceState(null, '', '#' + encodeURIComponent(e.file));
+  document.getElementById('empty').style.display = 'flex'; document.getElementById('empty').textContent = '여는 중…'; fr.hidden = false; fr.src = e.file + state; cur = e; history.replaceState(null, '', '#' + encodeURIComponent(e.file));
 }
-fr.onload = () => document.getElementById('empty').textContent = '';
+fr.onload = () => { document.getElementById('empty').style.display = 'none'; fr.focus(); };
 const want = decodeURIComponent(location.hash.slice(1)); const first = IDX.find(e => e.file === want) || IDX[0];
 if (first) { const els = [...document.querySelectorAll('.p')]; open_(first, els[IDX.indexOf(first)] || els[0]); }
 </script></body></html>
