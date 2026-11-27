@@ -36,7 +36,7 @@ def fig20():
         for nm, dv, cc in items: ax.plot(xs, [100*np.nanmean(np.nan_to_num(dv, nan=1e9) <= x) for x in xs], c=cc, lw=1.1, label=nm); txt.append(f'{lab} {nm} 5 % {np.nanpercentile(dv, 5):.2f} m, 중앙 {np.nanmedian(dv):.2f} m')
         H = 10 if kk == 1 else 5; ax.axvline(H, c='#2C2C2A', lw=.6, ls=':'); ax.set_xlim(0, 20); ax.set_ylim(0, 100); ax.set_title(lab, fontsize=8); ax.set_xlabel('법선 방향 거리 m', fontsize=6); ax.set_ylabel('누적 비율 %', fontsize=6)
         for b in (2.5, 5, 10): txt.append(f'{lab} 점 > {b} m {100*(tv > b).mean():.1f} %')
-    axs[0].legend(fontsize=5.5, loc='lower right'); fig.tight_layout(); fig.text(.5, -.08, ' / '.join(txt[:7]) + '\n' + ' / '.join(txt[7:]), ha='center', fontsize=5)
+    axs[0].legend(fontsize=5.5, loc='lower right'); axs[1].legend(fontsize=5.5, loc='center right'); fig.tight_layout(); fig.text(.5, -.08, ' / '.join(txt[:7]) + '\n' + ' / '.join(txt[7:]), ha='center', fontsize=5)
     save(fig, 'fig20_length_reach', dict(table='t27_length_reach, t28_length_otherface', note='점 = 설정 3 기둥 안(무작위 패치 2만 개), 세로선 = 지금 길이(지붕 10, 벽 5 m)'))
 def fig22():
     B = buildings(JS); fig, axs = plt.subplots(1, 2, figsize=(9, 4.4)); txt = []
@@ -60,10 +60,12 @@ def fig22():
             if prior == 'ALS': h = G['base_hu'][j]; pl = np.array([[c[0]-h, c[1]-h], [c[0]+h, c[1]-h], [c[0]+h, c[1]+h], [c[0]-h, c[1]+h]])
             else: u = P['tangent1'][idx][j]; u = u - (u@nn)*nn; u /= np.linalg.norm(u); v = np.cross(nn, u); pl = np.array([(c + .125*(a*u + b*v))[:2] for a, b in [(-1, -1), (1, -1), (1, 1), (-1, 1)]])
             cov += MP(pl - c0[:2]).contains_points(g); polys.append(pl - c0[:2])
-        inner = (np.abs(g) < .6).all(1); gap = 100*float(((cov == 0) & inner).mean()/inner.mean()); ov = 100*float(((cov >= 2) & inner).mean()/inner.mean())
+        from scipy.spatial import cKDTree as KT
+        dn, _ = KT(P['centre'][idx][near][:, :2] - c0[:2]).query(g); rr = .125 if prior == 'ALS' else .125*abs(n[i0, 2]); inner = (np.abs(g) < .6).all(1) & (dn <= rr)   # 위에서 본 밑면 안에 늘 드는 거리(항공 LiDAR 0.125 m, LoD2 0.125 x |n_z|) 안 자리만 셈: 완전한 이어짐이면 빈 곳 0
+        gap = 100*float(((cov == 0) & inner).sum()/max(inner.sum(), 1)); ov = 100*float(((cov >= 2) & inner).sum()/max(inner.sum(), 1))
         ax.set_xlim(-1, 1); ax.set_ylim(-1, 1); ax.set_aspect('equal'); ax.set_title(f'{PN[prior]} 경사 지붕(위에서)', fontsize=8); ax.tick_params(labelsize=6)
-        txt.append(f'{PN[prior]}: 기울기 {slope[i0]:.0f}°, 패치 넓이 {P["area"][idx][i0]:.4f} m², 가운데 1.2 m 칸 빈 곳 {gap:.1f} % 겹침 {ov:.1f} %(위에서 본 넓이)')
-    fig.text(.5, -.02, ' / '.join(txt), ha='center', fontsize=6); save(fig, 'fig22_column_base', dict(table='t30_column_base', note='진한 칸 = 가운데 패치, 점 = 패치 중심. 항공 LiDAR 밑면은 수평 칸을 지붕 면으로 올린 것이라 위에서 보면 수평 격자, LoD2 는 면 위 정사각형이 위에서 줄어 보임'))
+        txt.append(f'{PN[prior]}: 기울기 {slope[i0]:.0f}°, 패치 넓이 {P["area"][idx][i0]:.4f} m², 가운데 1.2 m 안·중심 가까운 자리 빈 곳 {gap:.1f} % 겹침 {ov:.1f} %(위에서 본 넓이)')
+    fig.text(.5, -.02, ' / '.join(txt), ha='center', fontsize=6); save(fig, 'fig22_column_base', dict(table='t30_column_base', numbers=txt, note='진한 칸 = 가운데 패치, 점 = 패치 중심. 항공 LiDAR 밑면은 수평 칸을 지붕 면으로 올린 것이라 위에서 보면 수평 격자, LoD2 는 면 위 정사각형이 위에서 줄어 보임'))
 def tablefigs():
     d = pd.read_csv(TDc/'t21_column_accuracy.csv'); cols = [c for c in d.columns if c.startswith('설정') or c in ('영상 단독', '사전 정보 단독')]
     for tau in (.15, .30):

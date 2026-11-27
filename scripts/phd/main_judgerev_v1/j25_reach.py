@@ -40,7 +40,7 @@ def main():
             if kk == 0: continue
             X = np.load(inp('image_points', tile=tiles[t]), mmap_mode='r'); r = np.sort(rng.choice(X.shape[0], kk, replace=False)); Xr = np.asarray(X[r], np.float64); lo, hi = Xr.min(0) - 25, Xr.max(0) + 25
             mp = np.flatnonzero(((P['centre'][idx] >= lo) & (P['centre'][idx] <= hi)).all(1)); mn = np.flatnonzero(((Sn >= lo) & (Sn <= hi)).all(1))
-            Call = np.r_[C_[mp], Cn[mn]]; _, pr = col(Xr, Call, ids=True, member=True); pr = pr[(pr[:, 2] & 4) > 0]; isn = pr[:, 0] >= len(mp)
+            Call = np.r_[C_[mp], Cn[mn]]; _, pr = col(Xr, Call, ids=True, member=True); pr = pr[(pr[:, 2] & 4) > 0].astype(np.int64); isn = pr[:, 0] >= len(mp)
             gid = np.where(isn, -1 - pr[:, 0], face[mp[np.minimum(pr[:, 0], len(mp) - 1)]] if len(mp) else -1)
             nv = np.where(isn[:, None], Cn[mn[np.maximum(pr[:, 0] - len(mp), 0)]][:, 3:6] if len(mn) else 0, C_[mp[np.minimum(pr[:, 0], len(mp) - 1)]][:, 3:6] if len(mp) else 0)
             dup['points'] += int(kk); dup['in_any'] += int(len(np.unique(pr[:, 1])))
@@ -67,4 +67,6 @@ def main():
         tn = np.concatenate(tn) if tn else np.zeros((0, 2)); out['sample_t_new'] = tn[:, 1]; out['sample_t_new_kind'] = tn[:, 0].astype(np.int8)
         savez(CD/f'reach_{prior}.npz', **out); print('REACH', prior, round(T.s()), flush=True)
     chk['seconds'] = T.s(); dump(TDc/'checks_overlap.json', chk); jprogress(f"묶음 차 길이 재료·겹침 점검 끝: {jsafe(chk)}")
-if __name__ == '__main__': main()
+if __name__ == '__main__':
+    if all((CD/f'reach_{p}.npz').exists() for p in PRIORS) and (TDc/'checks_overlap.json').exists() and not os.environ.get('JR_FORCE'): print('REACH 이미 있음(사슬 앞에서 따로 돌림), 건너뜀'); sys.exit(0)
+    main()

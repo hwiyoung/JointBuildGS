@@ -25,7 +25,7 @@ def main():
                 r24.append(dict(prior=PN[prior], surface=sn, setting=s, same_m2=w[sm & (res == SAME_)].sum(), diff_m2=w[sm & (res == DIFF_)].sum(), none_lt4_m2=w[sm & (res == CMP_NONE)].sum(), none_no_precision_m2=w[sm & (res == L_NONE)].sum(),
                                 none_no_prior_height_m2=w[sm & (res == REF_NONE)].sum(), C_fill_m2=w[sm & (src == 1)].sum(), total_m2=w[sm].sum()))
             # t27 (설정 3)
-            o = OUT[sm]; n3 = o[:, 6*4]
+            o = np.nan_to_num(OUT[sm]); n3 = o[:, 6*4]
             for lab, m in [('모두', np.ones(sm.sum(), bool)), ('변화', case[sm] == 1)]:
                 r = dict(prior=PN[prior], surface=sn, unit=f'사전 정보 패치({lab})', patches=int(m.sum()), points=int(n3[m].sum()))
                 for k, b in enumerate(CC['reach_bins_m'][0]): r[f'gt{b}_pts_pct'] = 100*o[m, 30 + k].sum()/max(n3[m].sum(), 1); r[f'gt{b}_ge4_area_m2'] = float(area[sm][m][o[m, 30 + k] >= 4].sum())
@@ -78,7 +78,7 @@ def main():
             if not sm.any(): continue
             dif = ba[sm] - area[sm]; ov = OV['overlap_random_points'][PN[prior]]
             r30.append(dict(prior=PN[prior], surface=sn, method=CC['base'][prior][0][:60], patches=int(sm.sum()), off_grid_patches=int(og[sm].sum()), base_p1=np.percentile(ba[sm], 1), base_p50=np.median(ba[sm]), base_p99=np.percentile(ba[sm], 99),
-                            patch_area_p50=np.median(area[sm]), same_as_patch_area_pct=100*float(np.isclose(ba[sm], area[sm], rtol=1e-6).mean()), diff_abs_p99=np.percentile(np.abs(dif), 99), base_sum_m2=ba[sm].sum(), patch_sum_m2=area[sm].sum(),
+                            patch_area_p50=np.median(area[sm]), same_as_patch_area_pct=100*float(np.isclose(ba[sm], area[sm], rtol=1e-6).mean()), within1pct_pct=100*float((np.abs(dif) <= .01*area[sm]).mean()), within10pct_pct=100*float((np.abs(dif) <= .1*area[sm]).mean()), diff_abs_p99=np.percentile(np.abs(dif), 99), base_max=float(ba[sm].max()), nz_lt_0_1_patches=int((nz[sm] < .1).sum()), base_sum_m2=ba[sm].sum(), base_sum_nz_ge_0_1_m2=ba[sm][nz[sm] >= .1].sum(), patch_sum_m2=area[sm].sum(), patch_sum_nz_ge_0_1_m2=area[sm][nz[sm] >= .1].sum(),
                             grid_gap_overlap='0(같은 면 격자 칸이 겹침·빈 곳 없이 잇닿음; 격자 밖 패치만 예외)' if prior == 'LoD2' else '수평 칸은 0, 패치 평면마다 법선이 달라 이웃 밑면이 공간에서 어긋남',
                             random_points=ov['points'], same_face_two_columns=ov['same_face_patches'], same_face_two_columns_pct=100*ov['same_face_patches']/max(ov['points'], 1), patch_and_new=ov['patch_and_new'], new_and_new=ov['new_and_new']))
     r30.append(dict(prior='신규 조각', surface='모두', method=CC['base']['new_piece'][0][:60], base_p50=.0625, same_as_patch_area_pct=100.0, grid_gap_overlap='조각이 평면 격자 위에 있지 않음(0.25 m 3차원 칸 표본점): 겹침은 무작위 점 셈(신규 둘·패치와 신규)으로만 적음, 빈 곳 확인 불가'))
@@ -87,7 +87,7 @@ def main():
                            ('t25_column_move', r25, '1+2+3단계 판정(사전 정보 패치) 옮김 넓이(m²), 줄 = 앞 설정 분류, 열 = 뒤 설정 분류. P015 = 그 칸 패치의 판단 판 목표 점 정확성(규칙 B, 0.15 m), 앞·뒤 설정. 목표 없음 = 목표 높이 없는 패치. 신규 조각은 t29'),
                            ('t27_length_reach', r27, '설정 3(지붕 ±20, 벽 ±10 m) 기둥 안 영상 점 가운데 |법선 거리| > 2.5·5·10·20 m 인 점 비율(%)과 그런 점이 4개 이상인 패치 넓이(m²). 변화 = 참값 분류 변화 패치. 신규 조각 = 설정 3 판단 신규 조각 무작위 2만 개의 기둥 안 점'),
                            ('t28_length_otherface', r28, '패치 자리(사전 정보 면 위)에서 법선 축이 다른 면에 닿는 거리 분포(m): 벽 = 같은 건물·이웃 건물 LoD2 패치 사각형(같은 면 제외), 바깥(+)·안쪽(−); 지붕 아래 = 지면 모델까지 법선 방향. reach_* = 그 설정 길이 안에 다른 면이 있는 넓이 비율(%). 항공 LiDAR 는 벽이 없어 지붕 아래만(빌릴 면 필요 없음)'),
-                           ('t30_column_base', r30, '밑면을 만든 방법, 밑면 넓이(m², 패치 평면 위) 분포, 패치 넓이와 같은 비율, 이웃 밑면 빈 곳·겹침, 무작위 영상 점 10만 개 가운데 같은 면 두 패치 기둥에 함께 든 점 수(항공 LiDAR 는 법선 10° 안을 같은 면으로 봄), 패치와 신규 조각·신규 조각 둘')]:
+                           ('t30_column_base', r30, '밑면을 만든 방법, 밑면 넓이(m², 패치 평면 위) 분포, 패치 넓이와 같은 비율, within1/10pct = 패치 넓이와 1·10 % 안, 항공 LiDAR 밑면 넓이 = 0.0625/|패치 법선 n_z|(패치 넓이는 TIN 삼각형 n_z) 라 다르고 n_z < 0.1 인 패치에서 매우 커짐, 이웃 밑면 빈 곳·겹침, 무작위 영상 점 10만 개 가운데 같은 면 두 패치 기둥에 함께 든 점 수(항공 LiDAR 는 법선 10° 안을 같은 면으로 봄), 패치와 신규 조각·신규 조각 둘')]:
         write(SUB, nm, pd.DataFrame(rows), note)
     chk['seconds'] = T.s(); dump(TDc/'checks_tables2.json', chk); jprogress(f"묶음 차 표 t23·t24·t25·t27·t28·t30 끝: t25 합 {all(v['rows'] and v['cols'] for v in chk['t25_sums'].values())}, {T.s():.0f} s")
 if __name__ == '__main__': main()
