@@ -1,0 +1,19 @@
+{
+ "task_id": "PHD-MAIN-JUDGEREV-v1 덧붙임 2(단계 판 채점, 벽 채점 고치기, 짝 그림 다시, 묶음 자)",
+ "created_at": "2026-11-28",
+ "scientific_verdict": null,
+ "no_training": true,
+ "inherits": "judgerev_v1.json, judgerev_v1_rescore_v3.json(잠금 그대로). 관측 = 0.5 m 안 참값 점, 정답 없음 뺌, 같은 문턱",
+ "stage_plans": {
+  "1단계": ["①만(+ C 채움): ① 같다 = 두 자료(판 4 + C 와 같은 값), ① 다르다 = 영상 위치(h_b), ① 판정 못함 = 사전 정보 면(② 결과와 무관). 앞 작업 판 1(judge_lib.assemble use2=False use3=False)과 같은 규칙", "O"],
+  "1+2단계": ["①, ②(+ C 채움): ① 다르다와 ②에서 ③으로 갈 패치 = 영상 위치, ② 영상 없음 = 사전 정보 면. 앞 작업 판 2(use2=True use3=False)와 같은 규칙", "O"],
+  "source": ["판 4 + C(③ 새) 판정 파일 judgeD 의 route1(① 다르다, C 채움 뒤)·route2(② → ③)와 judgeC 의 h_b·τ, 1+2+3단계 = 판 4 + C(③ 새)", "A"],
+  "judgment_code": ["영상 위치 = 1(영상), 사전 정보 = 2(사전 정보(영상 없음))", "A"],
+  "pieces": ["j4 와 같은 조각(패치 중심 + 높이 x 법선, 0.25 m 칸 중복 뺌), 목표 점 1 m² 당 400", "O"]
+ },
+ "rule_B": ["관측된 목표 점에서 법선 원통 안 참값 점이 없으면 잴 수 없음(정확성 분자·분모에서 뺌). 지붕·벽 모두. 완전성은 그대로", "O"],
+ "rule_A": ["묶음 아 규칙(원통 안 참값 없음 = 틀림), 비교", "O"],
+ "patch_eval": {"fraction_correct_ge": [0.5, "S"], "min_measurable_points": [4, "S"], "tau_m": [0.15, "O"], "rule": "규칙 B 로 잴 수 있는 목표 점 가운데 0.15 m 안 비율 ≥ 절반 = 맞음, 미만 = 틀림, 잴 수 있는 점 < 4 = 잴 수 없음"},
+ "stage_table_plans": [["영상 단독", "영상 단독"], ["사전 정보 단독", "사전 정보 단독"], ["1단계", "1단계"], ["1+2단계", "1+2단계"], ["1+2+3단계", "판 4 + C(③ 새)"], ["판단", "새 판"]],
+ "lock_note": "첫 계산 전 judgerev_v1_add2_v4.lock.json 에 sha256"
+}
