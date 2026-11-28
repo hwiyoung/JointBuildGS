@@ -1,0 +1,30 @@
+{
+ "task_id": "PHD-MAIN-JUDGEREV-v1 덧붙임 4(정확성과 완전성을 같은 넓이 단위로, 묶음 카)",
+ "created_at": "2026-11-28",
+ "scientific_verdict": null,
+ "no_training": true,
+ "inherits": "judgerev_v1.json, judgerev_v1_rescore_v3.json, judgerev_v1_add2_v4.json, judgerev_v1_column_v1.json(잠금 그대로). 판단·목표 점·거리·관측 판정은 묶음 차 저장값",
+ "accuracy_main": ["규칙 B-점: 관측된(0.5 m) 정답 있는 목표 점 가운데 법선 원통 안 참값 없음 = 잴 수 없음(뺌), 잴 수 있는 점 가운데 거리 <= τ 인 점 비율. 패치 반올림 없음", "O"],
+ "accuracy_patch_compare": ["규칙 B-패치: 같은 점으로 조각마다 잴 수 있는 점 >= 4 이고 τ 안 점 >= 0.5 x 잴 수 있는 점 이면 맞음, 잴 수 있는 점 < 4 면 잴 수 없음(뺌). 맞음 조각 수 ÷ (맞음 + 틀림) 조각 수(조각 넓이 같음 0.0625 m²). 그림 색과 같은 규칙", "A"],
+ "accuracy_ruleA_compare": ["규칙 A: 원통 안 참값 없음 = 틀림(묶음 아)", "O"],
+ "completeness_main": ["솎은 완전성: 참값 건물 점(저장 차례)을 5 cm 정육면체 칸마다 칸 중심에 가장 가까운 점 하나만 남김(같으면 앞 차례), 남은 점 가운데 저장 거리 <= τ 비율. 거리 다시 재지 않음", "O"],
+ "thin_spacing_m": [0.05, "S"],
+ "thin_grid_origin": ["칸 = floor(xyz / 간격), 원점 0(좌표계 EPSG:25832 그대로), 지역마다 따로", "A"],
+ "taus_m": [[0.15, 0.30], "O"],
+ "curve_m": [{"from": 0.05, "to": 1.0, "step": 0.05}, "O"],
+ "density": ["1 m²당 점 수 = 반지름 0.25 m 공 안 점 수 ÷ (π 0.25²), 지붕(법선 z > 0.5)·벽 따로, 지역마다 무작위 표본 20만 점(씨앗 20261128), 솎기 전·후", "A"],
+ "density_radius_m": [0.25, "A"],
+ "density_sample": [200000, "A"],
+ "sensitivity": {
+  "plans": ["설정 0 판단(= 새 판), 설정 1 판단, 영상 단독, 사전 정보 단독; LoD2·항공 LiDAR; 10동", "O"],
+  "accuracy_rg_factor": [2.0, "S"],
+  "completeness_radius_m": [[0.0625, 0.25], "S"],
+  "thin_spacing_m": [[0.025, 0.10], "S"],
+  "tau_m": [0.15, "O"]
+ },
+ "classes": ["분류별 정확성 = 목표 점이 속한 조각의 참값 분류(case)·판단 분류(judg). 분류별 완전성 = 참값 점의 저장 분류(case, 지금 그대로), 솎은 점만", "O"],
+ "figure_patch_color": ["그림 패치 색 = 규칙 B-패치(덧붙임 2 4절), 수치는 점 단위", "O"],
+ "speed": ["정의 바꾸지 않음. 참값·이웃 구조 한 번, 거리 한 번(저장값에서 셈만 바꿈), 조각별 셈은 bincount, 판·사전 정보·설정 나눠 함께 돌리기(프로세스마다 nice 19, 32 GB 안). 기둥 찾기는 jrtool 이 이미 기둥 상자(법선 x 반지름 x 반지름)로 나무를 자르므로 공 모양 후보 모으기 없음", "A"],
+ "seed": [20261128, "A"],
+ "lock_note": "첫 계산 전 judgerev_v1_eval_v1.lock.json 에 sha256"
+}

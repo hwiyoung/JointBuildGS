@@ -1,4 +1,4 @@
-// PHD-MAIN-JUDGEREV-v1: CPU queries on a KD tree (Tree = JUDGEEVAL-v1 evcols.cpp, oriented-box pruning). No GPU.
+// PHD-MAIN-JUDGEREV-v1: CPU queries (묶음 카: env JR_TIME_FILE 이 있으면 "mode N nc 나무만들기초 찾기초" 한 줄을 덧붙임, 값은 같음) on a KD tree (Tree = JUDGEEVAL-v1 evcols.cpp, oriented-box pruning). No GPU.
 // usage: jrtool <mode> pts.bin N attr.bin|- cores.bin nc out.bin      (all files raw little-endian float64; pts N x 3)
 //  own : cores c(3) n(3) t1(3) half H   (square column |t|<=H, |u|,|v|<=half)        -> out PER POINT: core index of the column with min |t| (-1 none), that |t|
 //  acc : attr = point normals N x 3; cores p(3) n(3) r H cosmin flo fhi fr
@@ -20,6 +20,8 @@
 #include <numeric>
 #include <string>
 #include <vector>
+#include <chrono>
+#include <cstdlib>
 #include <stdexcept>
 #include <omp.h>
 using V = std::array<double,3>;
@@ -56,7 +58,8 @@ int main(int argc,char**argv){
   int cw=mode=="own"?11:(mode=="acc"?12:(mode=="comp"?10:(mode=="cyl"?9:0)));int aw=mode=="acc"?3:(mode=="comp"?6:0);
   if(!cw)throw std::runtime_error("mode");
   std::vector<double> P=readf(argv[2],N*3),A,C=readf(argv[5],nc*cw);if(aw)A=readf(argv[4],N*aw);
-  Tree tree(P.data(),N);
+  auto T0=std::chrono::steady_clock::now();Tree tree(P.data(),N);auto T1=std::chrono::steady_clock::now();
+  auto tlog=[&](){const char*tf=std::getenv("JR_TIME_FILE");if(!tf)return;double b=std::chrono::duration<double>(T1-T0).count(),q=std::chrono::duration<double>(std::chrono::steady_clock::now()-T1).count();std::ofstream g(tf,std::ios::app);g<<mode<<" "<<N<<" "<<nc<<" "<<b<<" "<<q<<"\n";};
   if(mode=="own"){
    std::vector<std::atomic<uint64_t>> best(N);for(auto&b:best)b.store(UINT64_MAX);
    #pragma omp parallel for schedule(dynamic,256)
@@ -68,7 +71,7 @@ int main(int argc,char**argv){
      float ft=(float)std::abs(tt);uint32_t bits;std::memcpy(&bits,&ft,4);uint64_t key=((uint64_t)bits<<32)|(uint64_t)(uint32_t)i;
      uint64_t cur=best[pi].load();while(key<cur&&!best[pi].compare_exchange_weak(cur,key)){}});}
    std::vector<double> out(N*2);for(size_t p=0;p<N;p++){uint64_t k=best[p].load();if(k==UINT64_MAX){out[2*p]=-1;out[2*p+1]=NAN;}else{uint32_t bits=(uint32_t)(k>>32);float ft;std::memcpy(&ft,&bits,4);out[2*p]=(double)(uint32_t)(k&0xffffffffu);out[2*p+1]=ft;}}
-   std::ofstream f(argv[7],std::ios::binary);f.write(reinterpret_cast<char*>(out.data()),out.size()*8);return 0;}
+   tlog();std::ofstream f(argv[7],std::ios::binary);f.write(reinterpret_cast<char*>(out.data()),out.size()*8);return 0;}
   int ow=mode=="acc"?3:(mode=="comp"?2:5);std::vector<double> out(nc*ow,NAN);
   #pragma omp parallel for schedule(dynamic,256)
   for(long long i=0;i<(long long)nc;i++){const double*q=&C[i*cw];double*o=&out[i*ow];V p={q[0],q[1],q[2]},n={q[3],q[4],q[5]};
@@ -92,6 +95,6 @@ int main(int argc,char**argv){
     o[0]=t.size();o[3]=0;if(!t.empty()){double m=0;for(double x:t)m+=x;m/=t.size();double vv=0;for(double x:t)vv+=(x-m)*(x-m);o[1]=m;o[2]=t.size()>1?std::sqrt(vv/(t.size()-1)):NAN;
      double mw=0;long nw=0;for(double x:t)if(std::abs(x)<=w){mw+=x;nw++;}o[3]=nw;o[4]=nw?mw/nw:NAN;}}
   }
-  std::ofstream f(argv[7],std::ios::binary);f.write(reinterpret_cast<char*>(out.data()),out.size()*8);return 0;
+  tlog();std::ofstream f(argv[7],std::ios::binary);f.write(reinterpret_cast<char*>(out.data()),out.size()*8);return 0;
  }catch(std::exception&e){std::cerr<<"jrtool: "<<e.what()<<"\n";return 1;}
 }
