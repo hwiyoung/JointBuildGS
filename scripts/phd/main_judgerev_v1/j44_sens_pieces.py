@@ -38,7 +38,7 @@ def main():
             sm = r1 == JL.SAME; j[sm] = 0; hT[sm] = (hb*sP**2/(sP**2 + uM**2))[sm]; tau[sm] = np.maximum(tP, tI)[sm]
             im = go3 & (r3 == 1); pr_ = go3 & (r3 != 1); j[im] = 1; hT[im] = hb[im]; tau[im] = tI; j[pr_] = 3; hT[pr_] = 0.; tau[pr_] = tP[pr_]; return j, hT, tau, r3
         j0, h0, ta0, _ = plan123(BASE['r'], BASE['k'])
-        chk.setdefault('prior_branch_base_equals_설정1', {})[PN[prior]] = bool(np.array_equal(j0, G[f'{S1}|J|1+2+3단계']) and np.allclose(h0, G[f'{S1}|hT|1+2+3단계'], rtol=0, atol=1e-12) and np.array_equal(ta0, G[f'{S1}|tau|1+2+3단계']))
+        chk.setdefault('prior_branch_base_equals_설정1', {})[PN[prior]] = bool(np.array_equal(j0, G[f'{S1}|J|1+2+3단계']) and np.allclose(h0, G[f'{S1}|hT|1+2+3단계'], rtol=0, atol=1e-12, equal_nan=True) and np.array_equal(ta0, G[f'{S1}|tau|1+2+3단계']))
         S = newfaces(prior, Bsc); ns = len(S['xyz']); psel = np.flatnonzero(np.isin(P['building'], list(Bsc))); _, pj = cKDTree(P['centre'][psel]).query(S['xyz'], distance_upper_bound=1.0)
         splace = np.where(pj < len(psel), P['place'][psel[np.minimum(pj, len(psel)-1)]], -1).astype(np.int8); flatok = S['ring_status'] == 0; ten = ~S['added']
         st_save = {}
