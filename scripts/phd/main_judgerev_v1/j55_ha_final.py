@@ -22,6 +22,24 @@ def parts(prior, keys):
         for k in keys:
             if k in z.files: out[k].append(z[k])
     return {k: (np.concatenate(v) if v else np.zeros(0)) for k, v in out.items()}
+def groups_fast(pc, prior, B, hmax):
+    """j11 groups_of 와 같은 정의·같은 값: 건물마다 구역을 이어 붙여 공 안 점 수를 세는 대신, 구역마다 한 번 읽어 그 구역을 쓰는 건물의 조각에 공 안 점 수를 더함(서로 다른 점 모음의 공 안 점 수는 더해짐)."""
+    NF = J11.R3['new_face_groups']; Bf = buildings('full'); bl = np.array(sorted(Bf)); rr = NF['not_building']['radius_m'][0]; n = len(pc['c']); na = np.zeros(n); nbp = np.zeros(n); per = {}
+    for b in np.unique(pc['building']):
+        ids = np.flatnonzero(pc['building'] == b)
+        for t in Bf[b]['tiles']: per.setdefault(t, []).append(ids)
+    for t, L in per.items():
+        if not (JR/'gt'/f'{t}.npz').exists(): continue
+        ids = np.concatenate(L); z = np.load(JR/'gt'/f'{t}.npz'); X = z['xyz'].astype(np.float64); bn = z['bidx']; bpt = (z['hag'] >= 2.5) & (z['resid'] <= .10) & (bn >= 0) & np.isin(bl[np.maximum(bn, 0)], list(Bf))
+        na[ids] += cKDTree(X).query_ball_point(pc['c'][ids], rr, workers=24, return_length=True)
+        if bpt.any(): nbp[ids] += cKDTree(X[bpt]).query_ball_point(pc['c'][ids], rr, workers=24, return_length=True)
+        del X, z
+    share = np.where(na > 0, nbp/np.maximum(na, 1), np.nan); out = np.full(n, 2, np.int8); out[np.nan_to_num(share, nan=0.) < NF['not_building']['building_share_lt'][0]] = 0
+    P = loadz(inp('patches', prior=prior), ['centre', 'normal', 'prior_height_m', 'building']); ok = np.isin(P['building'], list(B)) & np.isfinite(P['prior_height_m']) & np.isfinite(P['normal']).all(1)
+    base = (P['centre'] + np.nan_to_num(P['prior_height_m'])[:, None]*np.nan_to_num(P['normal']))[ok]; dh, _ = cKDTree(base[:, :2]).query(pc['c'][:, :2], workers=24); res = {}
+    for h in hmax:
+        o = out.copy(); o[(o == 2) & (dh <= h)] = 1; res[h] = o
+    return res, share, dh
 def t46(chk):
     rows = []; Bsc = buildings(JS); H0 = J11.R3['new_face_groups']['small_face']['horizontal_m'][0]
     for prior in PRIORS:
@@ -29,7 +47,10 @@ def t46(chk):
         piece = np.asarray(z['t_piece'])[r]; dist = np.asarray(z['t_dist'])[r].astype(np.float64); pj = loadz(JR/'pieces'/f'{prior}__{JUD}.npz', ['c', 'building', 'kind', 'branch']); assert (pj['branch'][piece] == 1).all()
         br = np.asarray(z['t_branch']) == 1; obs = np.load(J11.OD/f'10__{prior}__{JUD}.npz')['obs05']; cs = np.asarray(z['t_case']); dd = np.asarray(z['t_dist']); kn = np.asarray(z['t_kind'])
         meas_new = br & obs & (cs != 5) & np.isfinite(dd); del obs, cs
-        up, inv = np.unique(piece, return_inverse=True); g, share, dh = J11.groups_of({'c': pj['c'][up], 'building': pj['building'][up]}, prior, Bsc, [H0]); grp = g[H0][inv]; kind = pj['kind'][piece]
+        up, inv = np.unique(piece, return_inverse=True); pcg = {'c': pj['c'][up], 'building': pj['building'][up]}; g, share, dh = groups_fast(pcg, prior, Bsc, [H0])
+        if prior == PRIORS[0]:   # 같은 값 확인: 건물 셋(무작위)의 조각을 j11 groups_of 로도 셈
+            b3 = np.random.default_rng(0).choice(np.unique(pcg['building']), 3, replace=False); rs = np.flatnonzero(np.isin(pcg['building'], b3)); g2, s2, _ = J11.groups_of({k: v[rs] for k, v in pcg.items()}, prior, Bsc, [H0]); chk.setdefault('t46', {})['groups_fast_equals_groups_of_sample'] = dict(buildings=b3.tolist(), n=int(len(rs)), group_equal=bool(np.array_equal(g2[H0], g[H0][rs])), share_equal=bool(np.allclose(s2, share[rs], equal_nan=True)))
+        grp = g[H0][inv]; kind = pj['kind'][piece]
         chk.setdefault('t46', {})[PN[prior]] = dict(wrong_points=int(len(r)), signed_equals_stored=int(W['w_same'].sum()), new_wrong_pieces=int(len(up)))
         for sn, km in [('지붕', kind == 1), ('벽', kind == 2), ('모두', np.ones(len(kind), bool))]:
             kk = {'지붕': 1, '벽': 2}.get(sn); mn = meas_new & ((kn == kk) if kk else True); new_m = mn.sum()*AT; wr = km.sum()*AT
