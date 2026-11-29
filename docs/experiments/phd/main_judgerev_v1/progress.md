@@ -852,3 +852,16 @@
 - 2026-11-30T00:48:49+09:00: 묶음 하 t45 끝, 29 s
 - 2026-11-30T00:48:55+09:00: 묶음 하 t47 끝, 5 s
 - 2026-11-30 00:49: 묶음 하 점검 고침 끝(보고 차례, 비율 열, 보고 파 대조), 묶음 delivery/PHD-MAIN-JUDGEREV-v1_하_1130-0049_light.zip
+- 2026-11-30 03:59:28: 묶음 하2 j57a 참값 점 분류 시작(백그라운드, 로그 logs/ha2_j57a.log)
+- 2026-11-30T03:59:29+09:00: 묶음 하2 설정 잠금 judgerev_v1_ha2_v1.json sha256 173c2492f3acc21d43cdfedf4add4e5b60bbe7728081c41a945e766461981938
+- 2026-11-30 04:02:33: j57a 멈춤(건물 이름 저장 더함) 뒤 다시 시작
+- 2026-11-30 04:07:26: 묶음 하2 j58b lost(잃은 점 단계, t44 대조) 시작(백그라운드, logs/ha2_j58b_lost.log)
+- 2026-11-30T04:14:40+09:00: 묶음 하2 잃은 점 단계(t44 귀속) {'LoD2': {'cells': 56, 'different': 0, 'points': 2538714}, '항공 LiDAR': {'cells': 54, 'different': 0, 'points': 2806736}}, 433 s
+- 2026-11-30T04:16:48+09:00: 묶음 하2 j57a 참값 점 분류(같은 면 종류 기둥) 끝, 지역 21, 854 s
+- 2026-11-30 04:17:15: 묶음 하2 j57b(곡선) → j58a(t49) → j58b extract·t48 차례 실행 시작(백그라운드, logs/ha2_chain.log)
+- 2026-11-30T04:39:21+09:00: 묶음 하2 j57b 셈(판 6 x 사전 정보 2, 동시 3) 끝, 1325 s
+- 2026-11-30 04:39:44: j57b tables 점검 판 이름 고침(셈 1,325 s 는 저장값 씀), tables 부터 다시
+- 2026-11-30T04:39:47+09:00: 묶음 하2 c_curves_v7·c_curves_case_v7·t50 표 끝: {'c_curves_v7_equals_v6': {'rows': 240, 'rows_v6': 240, 'P_diff': 0, 'R_diff': 0, 'F_diff': 0}, 'c_curves_v7_015_030_equal_t22_v6': {'cells': 144, 'different': 0}, 'case_P_equal_t21_v6': {'cells': 288, 'different': 0}, 'case_R_weighted_equals_t22_R': {'max_diff_pctp': 4.263256414560601e-14, 'over_0_1': []}}, 2 s
+- 2026-11-30T04:40:51+09:00: 묶음 하2 t49 건물 고르기 끝: {'fig46_overview|LoD2': ['DEBY_LOD2_4906967'], 'fig43_change_reverted|LoD2 지붕': ['DEBY_LOD2_108580336', 'DEBY_LOD2_4959324'], 'fig43_change_reverted|LoD2 벽': ['DEBY_LOD2_60042', 'DEBY_LOD2_4907515'], 'fig47_misobs_passed|항공 LiDAR 지붕': ['DEBY_LOD2_108580336', 'DEBY_LOD2_4906977'], 'fig47_misobs_passed|LoD2 지붕': ['DEBY_LOD2_4906975', 'DEBY_LOD2_4906969'], 'fig42_als_wall|항공 LiDAR 벽': ['DEBY_LOD2_60042', 'DEBY_LOD2_4907207'], 'fig48_strength_map|LoD2 지붕': ['DEBY_LOD2_4906965', 'DEBY_LOD2_4906989'], 'fig45_newface_wrong|LoD2': ['DEBY_LOD2_4906968', 'DEBY_LOD2_4906973'], 'fig44_step1_averaged|LoD2 지붕': ['DEBY_LOD2_4959326', 'DEBY_LOD2_4907183']}, 61 s
+- 2026-11-30T04:55:27+09:00: 묶음 하2 그림 재료(건물 15) 끝, 875 s
+- 2026-11-30T04:56:38+09:00: 묶음 하2 t48 끝: 덩어리 22053, 70 s

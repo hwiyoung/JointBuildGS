@@ -1,0 +1,55 @@
+{
+ "at": "2026-11-30T05:11:14+09:00",
+ "figure": "fig47_misobs_passed__항공_LiDAR_지붕__최악",
+ "building": "DEBY_LOD2_108580336",
+ "data": "항공 LiDAR 지붕",
+ "selection": {
+  "figure": "fig47_misobs_passed",
+  "data": "항공 LiDAR 지붕",
+  "role": "고름: 최악",
+  "building": "DEBY_LOD2_108580336",
+  "metric": "참값 오관측·판단 변화·> 0.30 m 넓이 m²",
+  "value": 17.41,
+  "value_015": 19.4975,
+  "rank_desc": 1,
+  "eligible": 97,
+  "median_of": 0.31375,
+  "base_area_m2": 4603.8625
+ },
+ "spot": [
+  33.32886024853621,
+  -20.850284389856203,
+  -26.8362493550397
+ ],
+ "okmap": {
+  "right_m2": 4435.6875,
+  "wrong_m2": 301.375,
+  "unmeasured_m2": 972.1875
+ },
+ "photo": {
+  "image": "DJI_20241217084431_0059_D.JPG",
+  "cos": 0.9932932747250308,
+  "crop_px": [
+   457,
+   475,
+   649,
+   666
+  ]
+ },
+ "section": {
+  "origin": [
+   33.32886024853621,
+   -20.850284389856203,
+   -26.8362493550397
+  ],
+  "direction": [
+   1.0,
+   0.0,
+   0.0
+  ],
+  "band_m": 0.5,
+  "half_length_m": 8.0
+ },
+ "footnote": "DEBY_LOD2_108580336 (고름: 최악, 순위 1/97) · 항공 LiDAR 지붕 · 참값 오관측·판단 변화·신호 τ 밖 넓이: 이 건물 0.15 m 19.5 · 0.30 m 17.4 m², 전체 0.15 m 190 · 0.30 m 103 m² · t42(0.15 m) 오관측·틀림·판단 변화 11.7 %(190 m²)",
+ "scientific_verdict": null
+}
