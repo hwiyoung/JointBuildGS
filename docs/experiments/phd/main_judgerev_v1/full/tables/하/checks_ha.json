@@ -184,7 +184,9 @@
   "t42": 135,
   "t43": 125,
   "t45": 76,
-  "t47": 12
+  "t47": 12,
+  "t46": 220,
+  "t44": 228
  },
  "t42_vs_t21": {
   "rows": 38,
@@ -304,5 +306,53 @@
  "t47_sign_available": {
   "LoD2": true,
   "ALS": true
+ },
+ "t46": {
+  "groups_fast_equals_groups_of_sample": {
+   "buildings": [
+    "DEBY_LOD2_4907521",
+    "DEBY_LOD2_4907207",
+    "DEBY_LOD2_4959340"
+   ],
+   "n": 836,
+   "group_equal": true,
+   "share_equal": true
+  },
+  "LoD2": {
+   "wrong_points": 1724517,
+   "signed_equals_stored": 1724517,
+   "new_wrong_pieces": 103655
+  },
+  "항공 LiDAR": {
+   "wrong_points": 3669358,
+   "signed_equals_stored": 3669358,
+   "new_wrong_pieces": 269151
+  }
+ },
+ "t44": {
+  "LoD2": {
+   "new_piece_match_max_m": 0.0,
+   "stage_same_as_newstate": {
+    "state0_eq_not_cand": true,
+    "state1_eq_b_fail": true,
+    "state2_eq_step3_fail": true,
+    "state34_eq_step3_pass": true
+   },
+   "lost_points": 2538714,
+   "cover_dist_equals_stored": 2538714,
+   "cover_piece_found": 2538714
+  },
+  "항공 LiDAR": {
+   "new_piece_match_max_m": 0.0,
+   "stage_same_as_newstate": {
+    "state0_eq_not_cand": true,
+    "state1_eq_b_fail": true,
+    "state2_eq_step3_fail": true,
+    "state34_eq_step3_pass": true
+   },
+   "lost_points": 2806736,
+   "cover_dist_equals_stored": 2806736,
+   "cover_piece_found": 2806736
+  }
  }
 }
