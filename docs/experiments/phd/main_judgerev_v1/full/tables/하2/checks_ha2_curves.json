@@ -1,0 +1,175 @@
+{
+ "at": "2026-11-30T04:39:45+09:00",
+ "scientific_verdict": null,
+ "config_sha256": "173c2492f3acc21d43cdfedf4add4e5b60bbe7728081c41a945e766461981938",
+ "c_curves_v7_equals_v6": {
+  "rows": 240,
+  "rows_v6": 240,
+  "P_diff": 0,
+  "R_diff": 0,
+  "F_diff": 0
+ },
+ "c_curves_v7_015_030_equal_t22_v6": {
+  "cells": 144,
+  "different": 0
+ },
+ "case_P_equal_t21_v6": {
+  "cells": 288,
+  "different": 0
+ },
+ "case_R_weighted_equals_t22_R": {
+  "max_diff_pctp": 4.263256414560601e-14,
+  "over_0_1": []
+ },
+ "class_area_over_10pct": [
+  {
+   "data": "LoD2 지붕",
+   "case": "일치",
+   "truth_point_class_m2": 52448.3425,
+   "t41_acc_area_m2": 39306.75,
+   "diff_vs_t41_acc_area_pct": 33.43342428463305
+  },
+  {
+   "data": "LoD2 지붕",
+   "case": "변화",
+   "truth_point_class_m2": 11151.237500000001,
+   "t41_acc_area_m2": 9223.625,
+   "diff_vs_t41_acc_area_pct": 20.89864342923743
+  },
+  {
+   "data": "LoD2 지붕",
+   "case": "신규",
+   "truth_point_class_m2": 5711.3275,
+   "t41_acc_area_m2": 11899.125,
+   "diff_vs_t41_acc_area_pct": -52.002122004769255
+  },
+  {
+   "data": "LoD2 지붕",
+   "case": "미관측",
+   "truth_point_class_m2": 277.945,
+   "t41_acc_area_m2": 478.1875,
+   "diff_vs_t41_acc_area_pct": -41.87531041693896
+  },
+  {
+   "data": "LoD2 지붕",
+   "case": "오관측",
+   "truth_point_class_m2": 2162.5525000000002,
+   "t41_acc_area_m2": 2481.0,
+   "diff_vs_t41_acc_area_pct": -12.835449415558234
+  },
+  {
+   "data": "LoD2 지붕",
+   "case": "둘 다 틀림",
+   "truth_point_class_m2": 797.725,
+   "t41_acc_area_m2": 1319.8125,
+   "diff_vs_t41_acc_area_pct": -39.55770232514088
+  },
+  {
+   "data": "LoD2 지붕",
+   "case": "정답 없음",
+   "truth_point_class_m2": 124.4475,
+   "t41_acc_area_m2": 4867.0,
+   "diff_vs_t41_acc_area_pct": -97.44303472364906
+  },
+  {
+   "data": "LoD2 벽",
+   "case": "일치",
+   "truth_point_class_m2": 10446.2775,
+   "t41_acc_area_m2": 24672.4375,
+   "diff_vs_t41_acc_area_pct": -57.66013187793059
+  },
+  {
+   "data": "LoD2 벽",
+   "case": "변화",
+   "truth_point_class_m2": 2467.905,
+   "t41_acc_area_m2": 7988.0625,
+   "diff_vs_t41_acc_area_pct": -69.10508649625612
+  },
+  {
+   "data": "LoD2 벽",
+   "case": "신규",
+   "truth_point_class_m2": 1219.13,
+   "t41_acc_area_m2": 15138.5,
+   "diff_vs_t41_acc_area_pct": -91.94682432209268
+  },
+  {
+   "data": "LoD2 벽",
+   "case": "미관측",
+   "truth_point_class_m2": 409.985,
+   "t41_acc_area_m2": 1515.0625,
+   "diff_vs_t41_acc_area_pct": -72.93940018976114
+  },
+  {
+   "data": "LoD2 벽",
+   "case": "오관측",
+   "truth_point_class_m2": 1387.39,
+   "t41_acc_area_m2": 4734.1875,
+   "diff_vs_t41_acc_area_pct": -70.69423211480321
+  },
+  {
+   "data": "LoD2 벽",
+   "case": "둘 다 틀림",
+   "truth_point_class_m2": 566.44,
+   "t41_acc_area_m2": 5393.125,
+   "diff_vs_t41_acc_area_pct": -89.4969984934523
+  },
+  {
+   "data": "LoD2 벽",
+   "case": "정답 없음",
+   "truth_point_class_m2": 583.4975000000001,
+   "t41_acc_area_m2": 83407.25,
+   "diff_vs_t41_acc_area_pct": -99.30042352433392
+  },
+  {
+   "data": "항공 LiDAR 지붕",
+   "case": "일치",
+   "truth_point_class_m2": 51694.6675,
+   "t41_acc_area_m2": 40978.5,
+   "diff_vs_t41_acc_area_pct": 26.150707078101938
+  },
+  {
+   "data": "항공 LiDAR 지붕",
+   "case": "신규",
+   "truth_point_class_m2": 17051.4675,
+   "t41_acc_area_m2": 22879.875,
+   "diff_vs_t41_acc_area_pct": -25.473948174979107
+  },
+  {
+   "data": "항공 LiDAR 지붕",
+   "case": "미관측",
+   "truth_point_class_m2": 244.4575,
+   "t41_acc_area_m2": 429.1875,
+   "diff_vs_t41_acc_area_pct": -43.04179408766565
+  },
+  {
+   "data": "항공 LiDAR 지붕",
+   "case": "오관측",
+   "truth_point_class_m2": 1695.6625000000001,
+   "t41_acc_area_m2": 1925.625,
+   "diff_vs_t41_acc_area_pct": -11.942226549821479
+  },
+  {
+   "data": "항공 LiDAR 지붕",
+   "case": "둘 다 틀림",
+   "truth_point_class_m2": 365.1825,
+   "t41_acc_area_m2": 610.5,
+   "diff_vs_t41_acc_area_pct": -40.18304668304668
+  },
+  {
+   "data": "항공 LiDAR 지붕",
+   "case": "정답 없음",
+   "truth_point_class_m2": 104.4825,
+   "t41_acc_area_m2": 3409.4375,
+   "diff_vs_t41_acc_area_pct": -96.93549155835824
+  },
+  {
+   "data": "항공 LiDAR 벽",
+   "case": "신규",
+   "truth_point_class_m2": 17080.625,
+   "t41_acc_area_m2": 85723.4375,
+   "diff_vs_t41_acc_area_pct": -80.07473160417769
+  }
+ ],
+ "LoD2_same_kind_vs_any_kind_diff_m2": 7794.715,
+ "항공 LiDAR_same_kind_vs_any_kind_diff_m2": 1886.7175
+}
