@@ -109,28 +109,30 @@ def main():
                     r[f'R_added_{tt}'] = r[f'R_judgment_{tt}'] - r[f'R_123_{tt}']; r[f'R_added_old_{tt}'] = r[f'R_judgment_old_{tt}'] - r[f'R_123_old_{tt}']
                 r29.append(r)
     # ---- 점검: 묶음 차와 같은지
-    def same(new, old_csv, keys, cols):
-        o = pd.read_csv(OLD/old_csv); n = pd.DataFrame(new); m = n.merge(o, on=keys, suffixes=('', '_old')); bad = 0; cells = 0
-        for c in cols:
-            if c in o.columns and c + '_old' in m.columns:
-                a_, b_ = m[c].to_numpy(float), m[c + '_old'].to_numpy(float); ok = np.isclose(a_, b_, equal_nan=True); cells += len(ok); bad += int((~ok).sum())
-        return dict(rows_new=len(n), rows_old=len(o), rows_matched=len(m), cells=cells, different=bad)
-    cols21 = [c for c, _ in COLS]
-    chk['Bpoint_equals_차_t21'] = same(r21['B'], 't21_column_accuracy.csv', ['scope', 'data', 'case', 'tau'], cols21 + ['area_m2'])
-    chk['A_equals_차_t21_ruleA'] = same(r21['A'], 't21_column_accuracy_ruleA.csv', ['scope', 'data', 'case', 'tau'], cols21)
-    chk['P_R_old_equals_차_t22'] = same([{**r, 'R_015': r['R_old_015'], 'R_030': r['R_old_030'], 'F_015': r['F_old_015'], 'F_030': r['F_old_030']} for r in r22], 't22_column_cf.csv', ['scope', 'data', 'plan'], ['P_015', 'R_015', 'F_015', 'P_030', 'R_030', 'F_030'])
-    chk['t26_equals_차'] = same(r26, 't26_column_places.csv', ['scope', 'data', 'place', 'setting'], ['points', 'P_015', 'P_030'])
-    chk['t29_old_equals_차'] = same([{**r, 'R_judgment_015': r['R_judgment_old_015'], 'R_123_015': r['R_123_old_015'], 'R_judgment_030': r['R_judgment_old_030'], 'R_123_030': r['R_123_old_030']} for r in r29], 't29_column_newface.csv', ['scope', 'prior', 'setting'], ['new_area_m2', 'P_015', 'P_030', 'R_judgment_015', 'R_123_015', 'R_judgment_030', 'R_123_030'])
-    PS = loadz(JR/'column'/'patchscore.npz'); pe = []
-    for prior in PRIORS:
-        for s in SETS:
-            o = R.get(('10', prior, f'{s}·판단'))
-            if o is None or f'{prior}|{s}|meas' not in PS: continue
-            st = o['patch_status']; pm = PS[f'{prior}|{s}|meas']; po = PS[f'{prior}|{s}|ok']; full_m = np.zeros(len(pm)); full_o = np.zeros(len(pm)); full_m[st['piece']] = st['meas']; full_o[st['piece']] = st['ok']
-            pe.append(bool(np.array_equal(full_m, pm) and np.array_equal(full_o, po)))
-    chk['Bpatch_piece_counts_equal_차_patchscore'] = dict(plans=len(pe), equal=all(pe) if pe else None)
-    t29o = pd.read_csv(OLD/'t29_column_newface.csv'); gcols = [c for c in t29o.columns if c.endswith('_m2') and c != 'new_area_m2']
-    d29 = pd.DataFrame(r29).merge(t29o[['scope', 'prior', 'setting'] + gcols], on=['scope', 'prior', 'setting'], how='left')
+    if JS == 'ga3':   # 151동(full)에는 묶음 차 표가 없어 대조하지 않음
+        def same(new, old_csv, keys, cols):
+            o = pd.read_csv(OLD/old_csv); n = pd.DataFrame(new); m = n.merge(o, on=keys, suffixes=('', '_old')); bad = 0; cells = 0
+            for c in cols:
+                if c in o.columns and c + '_old' in m.columns:
+                    a_, b_ = m[c].to_numpy(float), m[c + '_old'].to_numpy(float); ok = np.isclose(a_, b_, equal_nan=True); cells += len(ok); bad += int((~ok).sum())
+            return dict(rows_new=len(n), rows_old=len(o), rows_matched=len(m), cells=cells, different=bad)
+        cols21 = [c for c, _ in COLS]
+        chk['Bpoint_equals_차_t21'] = same(r21['B'], 't21_column_accuracy.csv', ['scope', 'data', 'case', 'tau'], cols21 + ['area_m2'])
+        chk['A_equals_차_t21_ruleA'] = same(r21['A'], 't21_column_accuracy_ruleA.csv', ['scope', 'data', 'case', 'tau'], cols21)
+        chk['P_R_old_equals_차_t22'] = same([{**r, 'R_015': r['R_old_015'], 'R_030': r['R_old_030'], 'F_015': r['F_old_015'], 'F_030': r['F_old_030']} for r in r22], 't22_column_cf.csv', ['scope', 'data', 'plan'], ['P_015', 'R_015', 'F_015', 'P_030', 'R_030', 'F_030'])
+        chk['t26_equals_차'] = same(r26, 't26_column_places.csv', ['scope', 'data', 'place', 'setting'], ['points', 'P_015', 'P_030'])
+        chk['t29_old_equals_차'] = same([{**r, 'R_judgment_015': r['R_judgment_old_015'], 'R_123_015': r['R_123_old_015'], 'R_judgment_030': r['R_judgment_old_030'], 'R_123_030': r['R_123_old_030']} for r in r29], 't29_column_newface.csv', ['scope', 'prior', 'setting'], ['new_area_m2', 'P_015', 'P_030', 'R_judgment_015', 'R_123_015', 'R_judgment_030', 'R_123_030'])
+        PS = loadz(JR/'column'/'patchscore.npz'); pe = []
+        for prior in PRIORS:
+            for s in SETS:
+                o = R.get(('10', prior, f'{s}·판단'))
+                if o is None or f'{prior}|{s}|meas' not in PS: continue
+                st = o['patch_status']; pm = PS[f'{prior}|{s}|meas']; po = PS[f'{prior}|{s}|ok']; full_m = np.zeros(len(pm)); full_o = np.zeros(len(pm)); full_m[st['piece']] = st['meas']; full_o[st['piece']] = st['ok']
+                pe.append(bool(np.array_equal(full_m, pm) and np.array_equal(full_o, po)))
+        chk['Bpatch_piece_counts_equal_차_patchscore'] = dict(plans=len(pe), equal=all(pe) if pe else None)
+        t29o = pd.read_csv(OLD/'t29_column_newface.csv'); gcols = [c for c in t29o.columns if c.endswith('_m2') and c != 'new_area_m2']
+        d29 = pd.DataFrame(r29).merge(t29o[['scope', 'prior', 'setting'] + gcols], on=['scope', 'prior', 'setting'], how='left')
+    else: d29 = pd.DataFrame(r29); chk['compare_차'] = '151동: 묶음 차 표 없음, 대조 안 함'
     # ---- 쓰기
     d31 = pd.DataFrame(r31)
     for tau in TAUS:
@@ -141,7 +143,7 @@ def main():
     write(SUB, 't22_column_cf_v6', pd.DataFrame(r22), "'전체' 줄: 판마다 정확성 P(규칙 B-점)·완전성 R(5 cm 솎은 참값 건물 점 가운데 0.15·0.30 m 안)·F = 2PR/(P+R), %. R_old·F_old = 묶음 차(솎기 전)")
     write(SUB, 't26_column_places_v6', pd.DataFrame(r26), '자리별 정확성 %, 판단 판, 규칙 B-점(묶음 차 t26 과 같은 정의·같은 값). 완전성 칸 없음')
     write(SUB, 't29_column_newface_v6', d29, '설정마다 판단 판 신규 조각: 넓이, 정확성(규칙 B-점), 완전성 R(5 cm 솎은 점; 판단 판·1+2+3단계 판), 신규 면이 더한 완전성 R_added(%p). _old = 묶음 차(솎기 전). 무리 넓이 = 묶음 차 그대로')
-    o25 = pd.read_csv(OLD/'t25_column_move.csv'); write(SUB, 't25_column_move_v6', o25, '판단 분류 옮김 넓이(m²)와 칸 정확성(P015, 규칙 B-점). 묶음 차 t25 의 정확성이 이미 점 단위(잴 수 있는 점 합 ÷ 맞은 점 합)라 값이 묶음 차와 같다(다시 셈하지 않고 옮겨 적음)')
+    if JS == 'ga3': o25 = pd.read_csv(OLD/'t25_column_move.csv'); write(SUB, 't25_column_move_v6', o25, '판단 분류 옮김 넓이(m²)와 칸 정확성(P015, 규칙 B-점). 묶음 차 t25 의 정확성이 이미 점 단위(잴 수 있는 점 합 ÷ 맞은 점 합)라 값이 묶음 차와 같다(다시 셈하지 않고 옮겨 적음)')
     write(SUB, 'c_curves_v6', pd.DataFrame(rc), '곡선(fig11_curves_v6): 문턱 0.05~1.00 m 마다 P(규칙 B-점), R 솎기 전·후, F 앞·새')
     TM.append(dict(scope='-', prior='-', plan='표 만들기', load_s=0, count_s=round(time.time() - t_tab, 2), points=0, truth=0))
     chk['processes'] = NPROC; chk['seconds'] = T.s(); dump(TD/SUB/'checks_tables_v6.json', chk); dump(JR/'eval_v6'/'timing_tables_v6.json', TM)

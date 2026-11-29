@@ -10,6 +10,7 @@ def main():
     fin = {p: np.isin(P[p]['building'], list(Bf)) & np.isfinite(P[p]['prior_height_m']) & np.isfinite(P[p]['normal']).all(1) for p in PRIORS}
     base = {p: P[p]['centre'] + np.nan_to_num(P[p]['prior_height_m'])[:, None]*np.nan_to_num(P[p]['normal']) for p in PRIORS}
     files = [(f, '') for f in sorted((JR/'branchb2').glob('*.npz'))] + [(f, '_add') for f in sorted((JR/'branchb2_add').glob('*.npz'))]
+    TS = os.environ.get('JR_TILES'); files = [(f, x) for f, x in files if not TS or f.stem in TS.split(',')]   # 151동 나눠 돌리기(값 같음)
     for f, sfx in files:
         t = f.stem; z = loadz(f)
         if 'xyz' not in z: continue
@@ -51,5 +52,5 @@ def main():
                                new_step3_not_in_b2=int((np.isfinite(nwin[s]) & ~np.isfinite(z['n_win'])).sum()))
         rec['seconds'] = round(T.s()); chk['tiles'][t + sfx] = rec; savez(ND/f'{t}{sfx}.npz', **out); print('NC', t + sfx, json.dumps(jsafe(rec), ensure_ascii=False), flush=True)
     chk['setting0_all_equal'] = all(all(v for k, v in r['setting0'].items() if isinstance(v, bool)) and all(r['setting0']['res'].values()) for r in chk['tiles'].values())
-    chk['seconds'] = T.s(); dump(TDc/'checks_newcols.json', chk); jprogress(f"묶음 차 신규 면 기둥 다섯 설정 끝: 설정 0 대조 {chk['setting0_all_equal']}, {T.s():.0f} s")
+    chk['seconds'] = T.s(); dump(TDc/('checks_newcols.json' if not TS else f"checks_newcols_{TS.split(',')[0]}.json"), chk); jprogress(f"묶음 차 신규 면 기둥 다섯 설정 끝: 설정 0 대조 {chk['setting0_all_equal']}, {T.s():.0f} s")
 if __name__ == '__main__': main()

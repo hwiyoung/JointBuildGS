@@ -11,7 +11,8 @@ J = jcfg(); A1 = J['addendum1']; W_ = A1['step3_window_m'][0]; RT = A1['step3_ra
 VN = f'새 기준(비율 > {RT})'
 def main():
     c = cfg(); T = Timer(); build_jrvis(); build(); B = buildings(JS); chk = dict(at=now(), scientific_verdict=None, config_sha256=sha(CJ/'judgerev_v1_column_v1.json'))
-    for prior in PRIORS:
+    PRI = [p for p in PRIORS if p in (os.environ.get('JR_PRIORS') or ' '.join(PRIORS)).split()]   # 151동 나눠 돌리기(값 같음)
+    for prior in PRI:
         d = G8.Data(prior, c); Z = loadz(JR/f'judgeC_{prior}.npz'); D_ = loadz(JR/f'judgeD_{prior}.npz'); idx = d.idx; N = len(idx); assert np.array_equal(Z['patch_index'], idx)
         P = loadz(inp('patches', prior=prior), ['centre', 'normal', 'tangent1', 'area', 'kind', 'tile', 'tiles', 'building', 'prior_height_m']); tiles = list(P['tiles']); S1 = d.S1
         kind = P['kind'][idx]; base = patch_base(prior, P, idx, B); rad0 = np.where((kind == 2) & (prior == 'LoD2'), .125, .075); C_ = cores(P['centre'][idx], P['normal'][idx], base, rad0, kind)
@@ -72,5 +73,5 @@ def main():
             hT_equal=bool(np.allclose(np.nan_to_num(out[f'{s}|hT|1+2+3단계'], nan=-9e9), np.nan_to_num(D_[f'hT|{VN}'], nan=-9e9), rtol=0, atol=1e-12)), tau_equal=e(out[f'{s}|tau|1+2+3단계'], D_[f'tau|{VN}']),
             n_main_equal_step1=e(OUT[:, 0], S1['n'][:, 2]), J_diff_patches=int((out[f'{s}|J|1+2+3단계'] != D_[f'J4|{VN}']).sum()))
         savez(CD/f'judge_{prior}.npz', **out); print('CHK', prior, json.dumps(jsafe(chk['setting0'][prior]), ensure_ascii=False), round(T.s()), flush=True)
-    chk['seconds'] = T.s(); dump(TDc/'checks_patchcols.json', chk); jprogress(f"묶음 차 사전 정보 패치 기둥 다섯 설정 판정 끝: 설정 0 대조 {jsafe(chk['setting0'])}, {T.s():.0f} s")
+    chk['seconds'] = T.s(); dump(TDc/('checks_patchcols.json' if PRI == list(PRIORS) else f"checks_patchcols_{'_'.join(PRI)}.json"), chk); jprogress(f"묶음 차 사전 정보 패치 기둥 다섯 설정 판정 끝: 설정 0 대조 {jsafe(chk['setting0'])}, {T.s():.0f} s")
 if __name__ == '__main__': main()

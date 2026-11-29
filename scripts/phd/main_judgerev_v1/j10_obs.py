@@ -9,6 +9,7 @@ import j4_targets as J4T
 R3 = json.loads((CJ/'judgerev_v1_rescore_v3.json').read_text()); assert sha(CJ/'judgerev_v1_rescore_v3.json') == json.loads((CJ/'judgerev_v1_rescore_v3.lock.json').read_text())['config_sha256'], 'rescore v3 config changed after lock'
 RAD = R3['observed']['radius_m'][0]; OD = JR/'eval_v3'; OD.mkdir(parents=True, exist_ok=True)
 SCOPES = {'10': JR/'eval_v2', 'add': JR/'eval_add_v2'}
+if JS == 'full': SCOPES = {'10': JR/'eval_v2'}   # 151동: 범위 하나
 def rowkey(c, n, t1):
     K = np.ascontiguousarray(np.c_[c.astype('<f8'), n.astype('<f8'), t1.astype('<f8')]); return K.view(np.dtype((np.void, K.dtype.itemsize*9))).ravel()
 def gt_xyz(tiles):
@@ -17,7 +18,7 @@ def main():
     T = Timer(); Bf = buildings('full'); rec = {}
     for scope, ED in SCOPES.items():
         files = sorted(ED.glob('*__*.npz'))
-        for prior in PRIORS:
+        for prior in [p_ for p_ in PRIORS if p_ in (os.environ.get('JR_PRIORS') or ' '.join(PRIORS)).split()]:   # 151동 나눠 돌리기(값 같음)
             fl = [f for f in files if f.name.startswith(prior + '__') and not (OD/f'{scope}__{f.name}').exists()]
             if not fl: continue
             t0 = T.s(); E = {}; PCS = {}
@@ -44,5 +45,5 @@ def main():
                 print('OBS', scope, prior, site, rec[f'{scope}|{prior}|{site}'], flush=True); del tree
             for pl in E: savez(OD/f'{scope}__{prior}__{pl}.npz', obs05=out[pl])
             jprogress(f'묶음 아 2.1 관측 판정 {scope} {PN[prior]}: 판 {len(E)}, {T.s() - t0:.0f} s')
-    old = json.loads((OD/'records.json').read_text()) if (OD/'records.json').exists() else {}; old.update(rec); dump(OD/'records.json', old); print('OBS-DONE', round(T.s()), flush=True)
+    RJ = OD/('records.json' if not os.environ.get('JR_PRIORS') else f"records_{os.environ['JR_PRIORS']}.json"); old = json.loads(RJ.read_text()) if RJ.exists() else {}; old.update(rec); dump(RJ, old); print('OBS-DONE', round(T.s()), flush=True)
 if __name__ == '__main__': main()

@@ -8,6 +8,7 @@ import j4_targets as J4T
 import j5_eval as J5
 R3 = json.loads((CJ/'judgerev_v1_rescore_v3.json').read_text()); assert sha(CJ/'judgerev_v1_rescore_v3.json') == json.loads((CJ/'judgerev_v1_rescore_v3.lock.json').read_text())['config_sha256'], 'rescore v3 config changed after lock'
 OD = JR/'eval_v3'; SUB = '아'; SC = {'10': JR/'eval_v2', 'add': JR/'eval_add_v2'}; SCN = {'10': '10동', 'add': '더한 두 동'}
+if JS == 'full': SC = {'10': JR/'eval_v2'}; SCN = {'10': '151동'}   # 151동: 범위 하나(더한 두 동도 151동 안), 이름만 바꿈
 PLANS = J4T.PLANS; TAUS = R3['tau_m'][0]
 CASE = {0: '일치', 1: '변화', 10: '신규', 3: '미관측', 2: '오관측', 4: '둘 다 틀림', 5: '정답 없음', -1: '사전 정보 높이 없음', -2: '사전 정보 없음', -3: '범위 밖 건물 패치'}
 CLS5 = [0, 1, 10, 3, 2]

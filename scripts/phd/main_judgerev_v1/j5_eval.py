@@ -10,12 +10,16 @@ def sites_of_scope():
     B = buildings(JS); out = {}
     # 151동: 실험 지역 이름 대신 첫 구역으로 묶음(한 묶음이 너무 커지지 않게; 정의는 같음)
     for b, r in B.items(): out.setdefault(J4T.site_of(B, b) if JS == 'ga3' else sorted(r['tiles'])[0], []).append(b)
-    return out, B
+    # 참값 구역 파일이 하나도 없는 지역(151동: 6912_53362 안 건물, 참값 점 0개)은 채점할 수 없어 뺌(확인 불가). 10동에는 없음
+    nogt = {s_: bl for s_, bl in out.items() if not any((JR/'gt'/f'{t}.npz').exists() for b in bl for t in B[b]['tiles'])}
+    if nogt: print('NO-GT SITES (확인 불가: 참값 점 없음)', nogt, flush=True)
+    return {s_: bl for s_, bl in out.items() if s_ not in nogt}, B
 def gt_site(blds, B, cache={}):
     key = tuple(sorted(blds))
     if key in cache: return cache[key]
     Bf = buildings('full'); bl = sorted(Bf); tiles = sorted({t for b in blds for t in B[b]['tiles']}); parts = []
     for t in tiles:
+        if not (JR/'gt'/f'{t}.npz').exists(): continue   # 참값 점 0개 구역(j1 이 건너뜀, 6912_53362): 더할 점 없음
         z = loadz(JR/'gt'/f'{t}.npz'); parts.append(z)
     G = {k: np.concatenate([p[k] for p in parts]) for k in parts[0]}; G['bname'] = np.where(G['bidx'] >= 0, np.array(bl)[np.maximum(G['bidx'], 0)], '')
     G['bpt'] = (G['hag'] >= 2.5) & (G['resid'] <= .10) & np.isin(G['bname'], blds); X = G['xyz'].astype(np.float64)
