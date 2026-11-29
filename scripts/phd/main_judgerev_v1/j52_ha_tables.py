@@ -152,6 +152,9 @@ def t47(chk):
     rows = []; SG = {}
     for prior in PRIORS:
         S = patch_state(prior); g = S['good']; f_ = HD/f'sign_change_{prior}.npz'; sign = None
+        SBs, _ = J5.sites_of_scope(); pf = [HD/'parts'/f'{prior}__{s_}.npz' for s_ in SBs]
+        if not f_.exists() and all(x.exists() for x in pf):
+            zz = [np.load(x) for x in pf]; zz = [x for x in zz if 'ch_patch' in x.files]; np.savez(f_, patch=np.concatenate([x['ch_patch'] for x in zz]), sign=np.concatenate([x['ch_sign'] for x in zz]), n=np.concatenate([x['ch_n'] for x in zz]))
         if f_.exists():
             z = np.load(f_); pos = -np.ones(int(S['idx'].max()) + 1, np.int64); pos[S['idx']] = np.arange(len(S['idx'])); sign = np.full(len(S['idx']), np.nan); ok = z['patch'] <= S['idx'].max(); sign[pos[z['patch'][ok]]] = z['sign'][ok]
         r1n = {0: '① 같다', 1: '① 다르다', 2: '① 값 없음(→ ②)'}
