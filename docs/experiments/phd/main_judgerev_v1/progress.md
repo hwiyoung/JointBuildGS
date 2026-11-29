@@ -865,3 +865,4 @@
 - 2026-11-30T04:40:51+09:00: 묶음 하2 t49 건물 고르기 끝: {'fig46_overview|LoD2': ['DEBY_LOD2_4906967'], 'fig43_change_reverted|LoD2 지붕': ['DEBY_LOD2_108580336', 'DEBY_LOD2_4959324'], 'fig43_change_reverted|LoD2 벽': ['DEBY_LOD2_60042', 'DEBY_LOD2_4907515'], 'fig47_misobs_passed|항공 LiDAR 지붕': ['DEBY_LOD2_108580336', 'DEBY_LOD2_4906977'], 'fig47_misobs_passed|LoD2 지붕': ['DEBY_LOD2_4906975', 'DEBY_LOD2_4906969'], 'fig42_als_wall|항공 LiDAR 벽': ['DEBY_LOD2_60042', 'DEBY_LOD2_4907207'], 'fig48_strength_map|LoD2 지붕': ['DEBY_LOD2_4906965', 'DEBY_LOD2_4906989'], 'fig45_newface_wrong|LoD2': ['DEBY_LOD2_4906968', 'DEBY_LOD2_4906973'], 'fig44_step1_averaged|LoD2 지붕': ['DEBY_LOD2_4959326', 'DEBY_LOD2_4907183']}, 61 s
 - 2026-11-30T04:55:27+09:00: 묶음 하2 그림 재료(건물 15) 끝, 875 s
 - 2026-11-30T04:56:38+09:00: 묶음 하2 t48 끝: 덩어리 22053, 70 s
+- 2026-11-30 05:26:45: 묶음 하2 보고(하2, 3,000자)·묶음 PHD-MAIN-JUDGEREV-v1_하2_1130-0526_light.zip
