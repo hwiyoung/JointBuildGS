@@ -54,6 +54,10 @@ def t41(chk):
             z = np.load(JR/'pieces'/f'{prior}__{pl}.npz', mmap_mode='r'); npc = int(((np.asarray(z['kind']) == kk) & np.isin(np.asarray(z['building']), bl)).sum()); s = d[(d.data == dn) & (d.plan == LAB[pl]) & (d.case == '합')].iloc[0]
             r31 = t31[(t31.data == dn) & ((t31.plan == pl) | (t31.plan == LAB[pl]))]
             pc[f'{dn}|{LAB[pl]}'] = dict(acc_sum_m2=float(s.acc_area_m2), pieces_x_0_0625_scored_buildings=npc*.0625, equal=bool(abs(s.acc_area_m2 - npc*.0625) < 1e-6), comp_points=int(s.comp_points), t31_truth_points_thin=int(r31.truth_points_thin.iloc[0]) if len(r31) else None)
+    t29 = pd.read_csv(TD/'카'/'t29_column_newface_v6.csv'); nn = {}
+    for prior in PRIORS:
+        a_ = d[(d.plan == '판단') & (d.case == '신규') & d.data.str.startswith(PN[prior] + ' ')].acc_area_m2.sum(); b_ = float(t29[(t29.prior == PN[prior]) & (t29.setting == S1)].new_area_m2.iloc[0]); nn[PN[prior]] = dict(t41_new_m2=a_, report_pa_t29_new_m2=b_, equal=bool(abs(a_ - b_) < 1e-6))
+    chk['t41_new_area_equals_report_pa_t29'] = nn
     chk['t41_sum_check'] = pc; chk['t41_all_equal'] = all(v['equal'] and (v['t31_truth_points_thin'] is None or v['comp_points'] == v['t31_truth_points_thin']) for v in pc.values())
     write(SUB, 't41_case_area', d, '판마다 참값 분류별 넓이. 정확성 쪽 = 신호 면 목표 점(조각마다 25점) x 1/400 m², acc_pct = 그 자료·면 목표 점 전체 대비, acc_measurable = 그 가운데 잴 수 있는 점(관측 칸 안·정답 있음·원통 안 참값 있음; 정확성 분모). '
           '완전성 쪽 = 5 cm 솎은 참값 건물 점 x 0.0025 m²(점 하나 = 5 cm 칸 하나로 친 넓이), comp_pct = 그 면 솎은 참값 점 전체 대비. 참값 점의 분류 = 그 점이 속한 사전 정보 패치의 분류(판과 무관). 151동(150동 채점), 설정 1')
@@ -76,7 +80,7 @@ def w42(prior):
             if not sel.any(): continue
             for tau in TAUS:
                 okk = d[sel] <= tau; sc0 = s[sel][okk]; sw0 = s[sel][~okk]; sc = sc0[np.isfinite(sc0)]; sw = sw0[np.isfinite(sw0)]; qc = np.percentile(sc, PCT) if len(sc) else [np.nan]*5; qw = np.percentile(sw, PCT) if len(sw) else [np.nan]*5
-                r = dict(data=dn, case='전체' if c is None else CASE[c], tau=tau, right_m2=len(sc)*AT, wrong_m2=len(sw)*AT, right_no_sigma_m2=(len(sc0) - len(sc))*AT, wrong_no_sigma_m2=(len(sw0) - len(sw))*AT, **{f'right_p{p:02d}': q for p, q in zip(PCT, qc)}, **{f'wrong_p{p:02d}': q for p, q in zip(PCT, qw)}, p_wrong_weaker=auc(sw, sc))
+                r = dict(data=dn, case='전체' if c is None else CASE[c], tau=tau, right_m2=len(sc)*AT, wrong_m2=len(sw)*AT, right_no_sigma_m2=(len(sc0) - len(sc))*AT, wrong_no_sigma_m2=(len(sw0) - len(sw))*AT, **{f'right_p{p:02d}': q for p, q in zip(PCT, qc)}, **{f'wrong_p{p:02d}': q for p, q in zip(PCT, qw)}, p_wrong_weaker=auc(sw, sc)); tot_ = len(sc0) + len(sw0); r.update(right_pct=100*len(sc)/tot_, wrong_pct=100*len(sw)/tot_, right_no_sigma_pct=100*(len(sc0) - len(sc))/tot_, wrong_no_sigma_pct=100*(len(sw0) - len(sw))/tot_)
                 out['rows43'].append(r)
     out['seconds'] = round(time.time() - t0); return prior, out
 def t42_43(chk, which):
@@ -103,7 +107,7 @@ def t42_43(chk, which):
     if 't43' in which:
         rows = [r for p in PRIORS for r in R[p]['rows43']]
         write(SUB, 't43_strength', pd.DataFrame(rows), '판단 판(설정 1) 신호 면 목표 점의 세기 = 판단이 넘긴 σ(m): 조각 파일 jr_full/pieces/<사전 정보>__설정 1 판단.npz 의 sigma 열(학습 목표 파일 target_surface_<사전 정보>.npz 의 sigma 와 같은 열·같은 단위, j4_targets). '
-              '학습은 깊이 손실 가중치를 clip(σ_ref/σ, 0.1, 10) 로 만든다(main_depthfix_v1 df24) → σ 가 클수록 약한 신호. 잴 수 있는 점만. σ 가 없는(NaN) 조각의 점은 백분위·확률에서 빼고 *_no_sigma_m2 에 넓이만 적음. right/wrong = |거리| <= τ / > τ. 백분위는 넓이 가중(점마다 같은 넓이). '
+              '학습은 깊이 손실 가중치를 clip(σ_ref/σ, 0.1, 10) 로 만든다(main_depthfix_v1 df24) → σ 가 클수록 약한 신호. 잴 수 있는 점만. σ 가 없는(NaN) 조각의 점은 백분위·확률에서 빼고 *_no_sigma_m2 에 넓이만 적음. right/wrong = |거리| <= τ / > τ. 백분위는 넓이 가중(점마다 같은 넓이). *_pct = 그 줄의 잴 수 있는 넓이 대비. '
               'p_wrong_weaker = 틀린 신호 하나·맞은 신호 하나를 넓이 가중으로 골랐을 때 틀린 쪽 σ 가 더 클(약할) 확률, 같으면 0.5')
     chk['t42_43_seconds'] = {p: R[p]['seconds'] for p in PRIORS}
 # ---------------- 패치 단위 판정(설정 1)
@@ -126,10 +130,11 @@ def t45(chk):
                          reverted_min_sample_m2=(m & (S['r3'] == -1)).sum()*AP, reverted_ratio_m2=(m & (S['r3'] == 0)).sum()*AP,
                          reverted_from_step1_m2=(m & (S['r3'] != 1) & S['route1']).sum()*AP, reverted_from_step2_m2=(m & (S['r3'] != 1) & S['route2']).sum()*AP,
                          image_from_step1_m2=(m & (S['r3'] == 1) & S['route1']).sum()*AP, image_from_step2_m2=(m & (S['r3'] == 1) & S['route2']).sum()*AP)
-                r['reverted_pct'] = 100*r['reverted_m2']/r['step3_m2']; rows.append(r)
+                for k_ in [k for k in list(r) if k.endswith('_m2') and k != 'step3_m2']: r[k_.replace('_m2', '_pct')] = 100*r[k_]/r['step3_m2']
+                rows.append(r)
                 f_ = frac[m]; f_ = f_[np.isfinite(f_)]; n_ = S['n_win'][m]
                 dist.append(dict(prior=PN[prior], surface=sn, case=CASE[c], countable_m2=len(f_)*AP, **{f'ratio_p{p:02d}': q for p, q in zip(PCT, np.percentile(f_, PCT) if len(f_) else [np.nan]*5)},
-                                 **{f'n_win_p{p:02d}': q for p, q in zip(PCT, np.percentile(n_, PCT))}, ratio_gt_0_5_m2=(f_ > .5).sum()*AP))
+                                 **{f'n_win_p{p:02d}': q for p, q in zip(PCT, np.percentile(n_, PCT))}, ratio_gt_0_5_m2=(f_ > .5).sum()*AP, ratio_gt_0_5_pct=100*(f_ > .5).sum()/max(len(f_), 1), countable_pct=100*len(f_)/max(m.sum(), 1)))
                 H45[f'{PN[prior]}|{sn}|{CASE[c]}'] = np.histogram(f_, bins=np.linspace(0, 1, 21))[0].tolist()
         # 점검: 1+2단계 → 1+2+3단계 '변화' 정확성 차이를 되돌린 패치 / 나머지로 나눔(τ 0.15)
         rv = S['idx'][g & rev]
@@ -146,7 +151,7 @@ def t45(chk):
         v['rest_unchanged'] = bool(abs(v['나머지']['1+2단계']['measurable_m2'] - v['나머지']['1+2+3단계']['measurable_m2']) < 1e-6 and abs(v['나머지']['1+2단계']['right_m2'] - v['나머지']['1+2+3단계']['right_m2']) < 1e-6)
     chk['t45_check_change_accuracy'] = c45; dump(HD/'t45_hist.json', dict(bins=np.linspace(0, 1, 21).tolist(), hist=H45))
     write(SUB, 't45_step3_change', pd.DataFrame(rows), "판단 판(설정 1) ③으로 간 사전 정보 패치(① 다르다 = 1단계에서, ② → ③ = 2단계에서) 가운데 참값 분류 '변화'·'오관측'. image = ③이 영상을 씀(일관된 점 비율 > 0.5), reverted = 사전 정보로 되돌림"
-          "(min_sample = 창 영상 점 4개 미만으로 셀 수 없음, ratio = 비율 <= 0.5). from_step1/2 = ①·②에서 옴. 넓이 = 패치 x 0.0625 m²")
+          "(min_sample = 창 영상 점 4개 미만으로 셀 수 없음, ratio = 비율 <= 0.5). from_step1/2 = ①·②에서 옴. 넓이 = 패치 x 0.0625 m², *_pct = ③으로 간 넓이 대비")
     write(SUB, 't45_step3_change_dist', pd.DataFrame(dist), "같은 패치의 일관된 점 비율(창 영상 점 4개 이상인 패치만) 과 창 영상 점 수(모든 ③ 패치)의 5·25·50·75·95 백분위. 넓이 가중 = 패치 수 가중(패치 넓이 같음)")
 def t47(chk):
     rows = []; SG = {}
@@ -166,13 +171,14 @@ def t47(chk):
                 r = dict(prior=PN[prior], surface=sn, flow=fn, area_m2=m.sum()*AP, pct_of_step2=100*m.sum()/max(n2.sum(), 1) if fn.startswith('②') else np.nan)
                 for c in CORD:
                     a = (m & (S['case'] == c)).sum()
-                    if a: r[f'{CASE[c]}_m2'] = a*AP
+                    if a: r[f'{CASE[c]}_m2'] = a*AP; r[f'{CASE[c]}_pct'] = 100*a/max(m.sum(), 1)
                 if sign is not None:
                     ch = m & (S['case'] == 1); r['변화_below_m2'] = (ch & (sign < 0)).sum()*AP; r['변화_above_m2'] = (ch & (sign > 0)).sum()*AP; r['변화_not_checkable_m2'] = (ch & ~np.isfinite(sign)).sum()*AP
+                    for k_ in ['below', 'above', 'not_checkable']: r[f'변화_{k_}_pct'] = 100*r[f'변화_{k_}_m2']/max(ch.sum()*AP, 1e-12) if ch.any() else np.nan
                 rows.append(r)
         SG[prior] = sign is not None
     chk['t47_sign_available'] = SG
-    write(SUB, 't47_step2_flow', pd.DataFrame(rows), "판단 판(설정 1) ② 흐름. ① 값 없음(창 영상 점 모자람) → ②: ② 가 '면이 사라졌을 수 있음'(r2 = 1)이면 ③으로, 아니면 사전 정보(미관측). 분류 열 = 참값 분류별 넓이(m², 패치 x 0.0625). "
+    write(SUB, 't47_step2_flow', pd.DataFrame(rows), "판단 판(설정 1) ② 흐름. ① 값 없음(창 영상 점 모자람) → ②: ② 가 '면이 사라졌을 수 있음'(r2 = 1)이면 ③으로, 아니면 사전 정보(미관측). 분류 열 = 참값 분류별 넓이(m², 패치 x 0.0625)와 그 흐름 넓이 대비 %. 변화_*_pct = 그 흐름의 '변화' 넓이 대비. "
           "변화_below/above = 참값 '변화' 가운데 참값 면이 사전 정보 면보다 아래(사라졌거나 내려감)/위 — 사전 정보 면 가운데 법선 원통(반지름 0.125 m, 지붕 ±10·벽 ±5 m) 안 참값 점 법선 거리 평균의 부호(묶음 타 t38 과 같은 셈, j53), 4점 미만 = not_checkable")
 def main():
     T = Timer(); which = sys.argv[1:] or ['t41', 't42', 't43', 't45', 't47']; f = TDh/'checks_ha.json'; chk = json.loads(f.read_text()) if f.exists() else dict(at=now(), scientific_verdict=None, config_sha256=sha(HA))

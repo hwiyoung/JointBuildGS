@@ -180,11 +180,11 @@
  },
  "t41_all_equal": true,
  "seconds": {
-  "t41": 318,
+  "t41": 181,
   "t42": 135,
-  "t43": 125,
-  "t45": 76,
-  "t47": 12,
+  "t43": 78,
+  "t45": 29,
+  "t47": 5,
   "t46": 220,
   "t44": 228
  },
@@ -194,8 +194,8 @@
   "within_0_1": true
  },
  "t42_43_seconds": {
-  "LoD2": 125,
-  "ALS": 124
+  "LoD2": 78,
+  "ALS": 71
  },
  "t45_check_change_accuracy": {
   "LoD2 지붕": {
@@ -353,6 +353,18 @@
    "lost_points": 2806736,
    "cover_dist_equals_stored": 2806736,
    "cover_piece_found": 2806736
+  }
+ },
+ "t41_new_area_equals_report_pa_t29": {
+  "LoD2": {
+   "t41_new_m2": 27037.625,
+   "report_pa_t29_new_m2": 27037.625,
+   "equal": true
+  },
+  "항공 LiDAR": {
+   "t41_new_m2": 108603.3125,
+   "report_pa_t29_new_m2": 108603.3125,
+   "equal": true
   }
  }
 }
