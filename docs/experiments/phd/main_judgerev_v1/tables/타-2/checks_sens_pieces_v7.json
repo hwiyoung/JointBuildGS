@@ -1,0 +1,44 @@
+{
+ "at": "2026-11-29T14:33:45+09:00",
+ "scientific_verdict": null,
+ "variants": [
+  "본값",
+  "고리 ×0.67",
+  "고리 ×1.33",
+  "고리 ×2"
+ ],
+ "prior_branch_base_equals_설정1": {
+  "LoD2": true,
+  "항공 LiDAR": true
+ },
+ "base_equals_설정1_pieces": {
+  "LoD2 판단": true,
+  "LoD2 1+2+3단계": true,
+  "항공 LiDAR 판단": true,
+  "항공 LiDAR 1+2+3단계": true
+ },
+ "pieces": {
+  "LoD2 본값 판단": 1146145,
+  "LoD2 본값 1+2+3단계": 813497,
+  "LoD2 고리 ×0.67 판단": 1146180,
+  "LoD2 고리 ×1.33 판단": 1146096,
+  "LoD2 고리 ×2 판단": 1146012,
+  "항공 LiDAR 본값 판단": 1165819,
+  "항공 LiDAR 본값 1+2+3단계": 246784,
+  "항공 LiDAR 고리 ×0.67 판단": 1165860,
+  "항공 LiDAR 고리 ×1.33 판단": 1165761,
+  "항공 LiDAR 고리 ×2 판단": 1165663
+ },
+ "b_pass_monotone": {
+  "LoD2|10동|벽|고리": true,
+  "LoD2|10동|지붕|고리": true,
+  "LoD2|더한 두 동|벽|고리": true,
+  "LoD2|더한 두 동|지붕|고리": true,
+  "항공 LiDAR|10동|벽|고리": true,
+  "항공 LiDAR|10동|지붕|고리": true,
+  "항공 LiDAR|더한 두 동|벽|고리": true,
+  "항공 LiDAR|더한 두 동|지붕|고리": true
+ },
+ "b_pass_monotone_all": true,
+ "seconds": 411.4304920001887
+}

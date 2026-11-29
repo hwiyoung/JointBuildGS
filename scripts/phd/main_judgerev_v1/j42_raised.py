@@ -8,9 +8,13 @@ SV = json.loads((CJ/'judgerev_v1_sens_v1.json').read_text()); assert sha(CJ/'jud
 SUB = '타'; JN = {0: '일치(두 자료)', 1: '영상', 2: '미관측(사전 정보, 영상 없음)', 3: '오관측(사전 정보, 영상 틀림)'}
 def main():
     T = Timer(); SB, B = J5.sites_of_scope(); rows = []; Bf = buildings('full')
+    ADDO = os.environ.get('J42_ADDED') == '1'   # 151동 판정에서 더한 두 동만(묶음 타-2: 10동 판정 파일에 두 동이 없어서)
+    if ADDO:
+        add = json.loads((JR/'cases_added.json').read_text())['added']; SB = {s_: [b for b in bl if b in add] for s_, bl in SB.items()}; SB = {s_: bl for s_, bl in SB.items() if bl}; global SUB; SUB = '타-2'
     for p in PRIORS:
         G = np.load(JR/'column'/f'judge_{p}.npz'); Z = loadz(JR/f'judgeC_{p}.npz', ['patch_index', 'answer']); idx = G['patch_index']; assert np.array_equal(Z['patch_index'], idx)
         P = loadz(inp('patches', prior=p), ['centre', 'normal', 'prior_height_m', 'kind', 'building']); j = G['설정 1|J|1+2+3단계']; ch = (Z['answer'] == 1) & np.isfinite(P['prior_height_m'][idx]) & np.isfinite(P['normal'][idx]).all(1)
+        if ADDO: ch &= np.isin(P['building'][idx], add)
         sign = np.full(len(idx), np.nan); npt = np.zeros(len(idx))
         for site, blds in SB.items():
             m = np.flatnonzero(ch & np.isin(P['building'][idx], blds))
@@ -25,6 +29,6 @@ def main():
                 m = ch & sm & (j == jj)
                 if not m.any() and jj != 2: continue
                 rows.append(dict(prior=PN[p], surface=sn, judgment=jn, patches=int(m.sum()), area_m2=m.sum()*.0625, raised_m2=(m & (sign > 0)).sum()*.0625, lowered_m2=(m & (sign < 0)).sum()*.0625, not_checkable_m2=(m & ~np.isfinite(sign)).sum()*.0625))
-    write(SUB, 't38_raised_unobserved', pd.DataFrame(rows), "t38 참값 분류 '변화' 사전 정보 패치(10동, 설정 1 1+2+3단계 판정)의 넓이(m²): 판정별, 참값 면이 사전 정보 면보다 위(raised)/아래(lowered)/확인 불가(원통 안 참값 점 4개 미만). 위·아래 = 법선 거리 평균의 부호. 본 줄 = 판정 '미관측'")
+    write(SUB, 't38_raised_unobserved' + ('_더한두동_151판정' if ADDO else ''), pd.DataFrame(rows), ("t38 참값 분류 '변화' 사전 정보 패치(151동 판정의 더한 두 동, " if ADDO else "t38 참값 분류 '변화' 사전 정보 패치(10동, ") + "설정 1 1+2+3단계 판정)의 넓이(m²): 판정별, 참값 면이 사전 정보 면보다 위(raised)/아래(lowered)/확인 불가(원통 안 참값 점 4개 미만). 위·아래 = 법선 거리 평균의 부호. 본 줄 = 판정 '미관측'")
     jprogress(f'묶음 타 t38 끝, {T.s():.0f} s')
 if __name__ == '__main__': main()

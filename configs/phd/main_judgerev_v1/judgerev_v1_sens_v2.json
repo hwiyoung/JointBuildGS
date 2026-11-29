@@ -1,0 +1,15 @@
+{
+ "task_id": "PHD-MAIN-JUDGEREV-v1 덧붙임 5 빠진 것(ⓑ 나 고리 상태 변형, 묶음 타-2)",
+ "created_at": "2026-11-29",
+ "scientific_verdict": null,
+ "no_training": true,
+ "inherits": "judgerev_v1_sens_v1.json(잠금 ebebd4aa…) 그대로. 이 파일은 발주 1절 둘째 조건(고리 상태, t3_branchb_stages 의 b_ring_fail)의 변형만 더함",
+ "ring_status_definition": ["고리 상태 0 = 고리 방법 성립. 상태 2 = 안쪽 점 수 < min_inner 또는 (줄이지 않은 고리에서) 고리 점 수 < min_ring, 상태 3 = 평면 맞춤(LMedS) 실패. 본값 min_inner 5, min_ring 20(widen0_v2.json ring)", "O"],
+ "vary_ring_counts": [[[3.3333333333, 13.3333333333], [6.6666666667, 26.6666666667], [10.0, 40.0]], "S", "발주 1절: 둘째 조건은 본값의 2/3, 4/3, 2배. 두 점 수 문턱을 같은 배율로 함께 바꿈. 평면 맞춤 실패(상태 3)는 숫자 문턱이 아니라 그대로"],
+ "recompute": ["점 수 문턱은 성립 판정에만 쓰이고 고리 점 모으기·평면 맞춤에는 쓰이지 않으므로, 가장 느슨한 값(2/3)으로 한 번 다시 셈하고 안쪽 점 수·고리 수준·찾은 고리 점 수를 남겨 세 값의 상태를 냄. 대상 = 10동·더한 두 동 신규 면 표본점 가운데 설정 1 ⓐ 후보(사전 정보 하나라도) 그리고 땅 위 높이 >= 2.5 m. 본값으로 낸 상태·s 가 저장값과 같은지 확인", "A"],
+ "unchanged": ["ⓐ(u_M 포함, 저장값 그대로), 높이 2.5, 흩어짐 0.15, ③, 사전 정보 갈래", "O"],
+ "plans": ["판단 판만 바뀜. 판 이름 '민감도 고리 <배율> 판단'", "A"],
+ "step3_windows_extra": ["새로 ⓑ를 지나는 표본점은 설정 1 기둥으로 창 점을 모아 fuse(j43 과 같은 코드)", "A"],
+ "outputs": ["앞 표는 덮어쓰지 않음: 타-2/t34_sens_overall_v7, t35_sens_newface_v7, t35_sens_stages_v7", "A"],
+ "lock_note": "첫 계산 전 judgerev_v1_sens_v2.lock.json 에 sha256"
+}
