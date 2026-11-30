@@ -1,0 +1,216 @@
+{
+ "at": "2026-11-30T13:35:09+09:00",
+ "figure": "fig48b_strength_photo",
+ "building": "DEBY_LOD2_4906965",
+ "data": "LoD2 지붕",
+ "sigma_right_median_m": 0.0339827268895936,
+ "red_m2": 135.22,
+ "t49_value_m2": 135.22,
+ "red_equals_t49": true,
+ "face_rule": "LoD2 사전 정보 지붕 조각 이웃 0.4 m·법선 5°·평면 0.1 m 영역 키우기, 판단 신호는 사전 정보 패치 번호 또는 위에서 0.5 m 안 가장 가까운 조각으로",
+ "unassigned_red_m2": 0.24,
+ "compare_rule": "잰 넓이 20.0 m² 이상·빨강 1 % 미만, 맞음·σ<중앙값 넓이 최대",
+ "face_red": {
+  "measured_m2": 554.38,
+  "red_m2": 102.26,
+  "right_strong_m2": 127.4175,
+  "sigma_right_median_m": 0.04295133426785469,
+  "sigma_wrong_median_m": 0.038689714991633865,
+  "patches": 13106.0,
+  "face": 1.0,
+  "image": "DJI_20241217084905_0196_D.JPG",
+  "nadir_cos": 0.9999283291107592,
+  "nadir_angle_deg": 0.6859802633289899,
+  "view_face_cos": 0.6513838261798609,
+  "crop_px": [
+   513,
+   6,
+   780,
+   823
+  ],
+  "mask_px": 98579,
+  "low_texture_ratio": 0.5069943902859635,
+  "gradient_p10": 0.004384446889162064,
+  "low_gradient_threshold": 0.02137,
+  "face_center_px": [
+   626.204750685103,
+   473.20066603807385
+  ],
+  "red_projected_px": [
+   524.6650055561618,
+   144.705877794233,
+   754.3092942942981,
+   814.3398410026382
+  ],
+  "red_patches_in_crop": "1786/1786",
+  "north_dir_px": [
+   0.549196996675854,
+   -0.835692921378554
+  ],
+  "face_normal": [
+   0.6543844568070972,
+   -0.25923657251260296,
+   0.7103361050666074
+  ],
+  "face_center": [
+   -101.6712827343233,
+   -69.77425635159314,
+   -22.36740186737461
+  ],
+  "face_xy_range": [
+   -114.0857062793558,
+   -92.72729822075395,
+   -90.0665527250113,
+   -50.134915694335035
+  ]
+ },
+ "face_compare": {
+  "building": "DEBY_LOD2_4906965",
+  "measured_m2": 524.785,
+  "red_m2": 0.13,
+  "right_strong_m2": 371.6625,
+  "sigma_right_median_m": 0.0194173628746177,
+  "sigma_wrong_median_m": 0.1405806086302123,
+  "patches": 10114.0,
+  "face": 3.0,
+  "image": "DJI_20241217084701_0134_D.JPG",
+  "nadir_cos": 0.9999562854248989,
+  "nadir_angle_deg": 0.5357378655580198,
+  "view_face_cos": 0.5400403883845651,
+  "crop_px": [
+   18,
+   538,
+   1167,
+   888
+  ],
+  "mask_px": 115340,
+  "low_texture_ratio": 0.42112016646436623,
+  "gradient_p10": 0.008084520697593689,
+  "low_gradient_threshold": 0.02137,
+  "face_center_px": [
+   630.1659260022781,
+   726.2764744557289
+  ],
+  "red_projected_px": [
+   272.0128473956482,
+   575.5994258562013,
+   1138.2840621329908,
+   801.617994859141
+  ],
+  "red_patches_in_crop": "9/9",
+  "north_dir_px": [
+   -0.5508332969044142,
+   0.8346152880348008
+  ],
+  "face_normal": [
+   -0.2520371592477523,
+   -0.6599362125154491,
+   0.7077863136350457
+  ],
+  "face_center": [
+   -83.90509627373721,
+   -108.06812404661159,
+   -22.01776255475011
+  ],
+  "face_xy_range": [
+   -113.33795409239153,
+   -122.48322752388286,
+   -54.1242155962994,
+   -93.06357334054198
+  ]
+ },
+ "faces_table_top": [
+  {
+   "measured_m2": 554.38,
+   "red_m2": 102.26,
+   "right_strong_m2": 127.4175,
+   "sigma_right_median_m": 0.04295133426785469,
+   "sigma_wrong_median_m": 0.038689714991633865,
+   "patches": 13106,
+   "face": 1
+  },
+  {
+   "measured_m2": 386.575,
+   "red_m2": 13.56,
+   "right_strong_m2": 218.495,
+   "sigma_right_median_m": 0.02043477113721242,
+   "sigma_wrong_median_m": 0.17287704904485254,
+   "patches": 7416,
+   "face": 4
+  },
+  {
+   "measured_m2": 97.3925,
+   "red_m2": 6.575,
+   "right_strong_m2": 10.6525,
+   "sigma_right_median_m": 0.05665474166471043,
+   "sigma_wrong_median_m": 0.22206250219773438,
+   "patches": 3201,
+   "face": 13
+  },
+  {
+   "measured_m2": 64.42,
+   "red_m2": 4.8075,
+   "right_strong_m2": 46.71,
+   "sigma_right_median_m": 0.017609416815808625,
+   "sigma_wrong_median_m": 0.02556484442717119,
+   "patches": 1443,
+   "face": 15
+  },
+  {
+   "measured_m2": 65.99,
+   "red_m2": 4.425,
+   "right_strong_m2": 1.14,
+   "sigma_right_median_m": 0.09561738048652925,
+   "sigma_wrong_median_m": 0.2126771026275385,
+   "patches": 3892,
+   "face": 7
+  },
+  {
+   "measured_m2": 20.37,
+   "red_m2": 1.12,
+   "right_strong_m2": 0.3275,
+   "sigma_right_median_m": 0.07573780014785912,
+   "sigma_wrong_median_m": 0.04664610781203421,
+   "patches": 1149,
+   "face": 8
+  },
+  {
+   "measured_m2": 522.6,
+   "red_m2": 0.6075,
+   "right_strong_m2": 344.7075,
+   "sigma_right_median_m": 0.018696806553643915,
+   "sigma_wrong_median_m": 0.18073250624122666,
+   "patches": 8893,
+   "face": 2
+  },
+  {
+   "measured_m2": 95.61,
+   "red_m2": 0.595,
+   "right_strong_m2": 44.4375,
+   "sigma_right_median_m": 0.03371362312956923,
+   "sigma_wrong_median_m": 0.09391073424139454,
+   "patches": 1877,
+   "face": 12
+  },
+  {
+   "measured_m2": 136.565,
+   "red_m2": 0.5,
+   "right_strong_m2": 36.49,
+   "sigma_right_median_m": 0.05024611156156179,
+   "sigma_wrong_median_m": 0.11927872168023836,
+   "patches": 2627,
+   "face": 0
+  },
+  {
+   "measured_m2": 71.4125,
+   "red_m2": 0.195,
+   "right_strong_m2": 31.6575,
+   "sigma_right_median_m": 0.028491126418654245,
+   "sigma_wrong_median_m": 0.22242466904402147,
+   "patches": 1480,
+   "face": 10
+  }
+ ],
+ "footnote": "DEBY_LOD2_4906965 · LoD2 지붕 · 빨간 넓이 전체 135.22 m²(t49 135.22) · (나) 면: 빨강 102.3 m², 저텍스처 비율 50.7 %, p10 기울기 0.0044, σ 중앙값 맞음 0.043 · 틀림 0.039 m · (다) 면: 빨강 0.1 m², 저텍스처 비율 42.1 %, p10 기울기 0.0081, σ 중앙값 맞음 0.019 · 틀림 0.141 m · 저텍스처 = T11 임계 0.02137",
+ "scientific_verdict": null
+}
