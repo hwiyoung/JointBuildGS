@@ -16,7 +16,7 @@ H = json.loads(HA.read_text()); COL = H['colors'][0]; RIGHT, WRONG, COVER = COL[
 SUB = '하2'; HD = JR/'ha2'; FD = HD/'fig'; FGh = FG/SUB; FGh.mkdir(parents=True, exist_ok=True); TT = TD/SUB
 NOMEAS = '#E6E6E6'; CELL = .25
 CASEC = {0: ('일치', '#4C9F70'), 1: ('변화', '#E39B2B'), 10: ('신규', '#8E6BBF'), 3: ('미관측', '#9BB7D4'), 2: ('오관측', '#C2577A'), 4: ('둘 다 틀림', '#5A5A5A'), 5: ('정답 없음', '#D9D9D9')}
-STAGEC = {'판단이 덮음': COVER, 'ⓑ 평평함': '#E07B39', 'ⓑ 고리 면·맞춤': '#F2C14E', '③ 최소 표본': '#6A4C93', '③ 비율': '#1982C4', '패치 ① 같다': '#8AC926', '패치 ③': '#FF595E', '그 밖': '#3D3D3D', '영상 단독도 못 덮음': '#FFFFFF'}
+STAGEC = {'판단이 덮음': COVER, 'ⓑ 평평함': '#E07B39', 'ⓑ 고리 면·맞춤': '#F2C14E', '③ 최소 표본': '#6A4C93', '③ 비율': '#1982C4', '패치 ① 같다': '#8AC926', '패치 ③': '#FF595E', '그 밖': '#3D3D3D', '영상 단독도 못 덮음': '#F7B6D2'}
 DBIN = [(.15, '0.15 m 안', RIGHT), (.30, '0.15–0.3 m', '#F4A259'), (1., '0.3–1 m', '#D1495B'), (np.inf, '1 m 넘음', WRONG)]
 # ---- 카메라
 _CAM = {}
@@ -90,7 +90,8 @@ def section(ax, M, prior_tag, X0, a, L, title='단면', extra=None, sig_mask=Non
     return dict(origin=X0.tolist(), direction=a.tolist(), band_m=BAND, half_length_m=L)
 def draw_line(ax, fr, X0, a, L):
     a = np.array([a[0], a[1], 0.]); a /= np.linalg.norm(a); P2 = np.array([X0 - L*a, X0 + L*a]); u, v = fr['f'](P2)
-    if fr['kind'] == 2: v = np.array([X0[2], X0[2]])
+    if fr['kind'] == 2:  # 벽 정면 그림: 수평 단면은 그 벽을 가로지르므로 벽 따라 한 자리의 세로선으로 보임
+        u0 = float(fr['f'](X0[None])[0][0]); ax.axvline(u0, ls='--', c='k', lw=.9); ax.text(u0, ax.get_ylim()[1], ' 단면', fontsize=5, va='top'); return
     ax.plot(u, v, '--', c='k', lw=.9); ax.text(u[1], v[1], ' 단면', fontsize=5)
 def okmap(ax, M, tag, tau, fr, mask=None, title=''):
     c = M[f'{tag}_c'].astype(np.float64); ok = ok_of(M, tag, tau); m = fr['sel'](c, M[f'{tag}_n'].astype(np.float64)) & ((M[f'{tag}_kind'] == fr['kind']) if fr['kind'] == 2 else True)
@@ -228,8 +229,8 @@ def fig44():
         b = p.building; M = mat(b, 'LoD2'); c = M['j_c'].astype(np.float64); n = M['j_n'].astype(np.float64); roof = M['j_kind'] == 1; same = roof & (M['j_judg'] == 0) & (M['j_nmeas'] >= 4); dm = M['j_dmean']
         flag = same & np.isin(M['j_case'], [1, 2]) & (dm > .15) & (dm <= .30); X0, _ = hot(c[flag], np.ones(flag.sum())) if flag.any() else (c[same].mean(0), None); fr = frame_of(M, 'j', None, 1)
         fig, axs = plt.subplots(1, 2, figsize=(10, 3.8)); meta = dict(building=b, selection=rec(p), spot=X0.tolist())
-        u, v = fr['f'](c[roof & ~same]); raster(axs[0], u, v, ['#EFEFEF']*len(u)); u, v = fr['f'](c[same]); col = [RIGHT if x <= .15 else ('#F4A259' if x <= .30 else WRONG) for x in dm[same]]; raster(axs[0], u, v, col)
-        axs[0].legend(handles=[Patch(color=RIGHT, label='0.15 m 안'), Patch(color='#F4A259', label='0.15–0.30 m'), Patch(color=WRONG, label='0.30 m 넘음'), Patch(color='#EFEFEF', label='판단 일치 아님·잴 수 없음')], fontsize=4.5, loc='upper right')
+        u, v = fr['f'](c[roof & ~same]); raster(axs[0], u, v, ['#EFEFEF']*len(u)); u, v = fr['f'](c[same]); col = [next(cc for hi, _, cc in DBIN if x <= hi) for x in dm[same]]; raster(axs[0], u, v, col)
+        axs[0].legend(handles=[Patch(color=RIGHT, label='0.15 m 안'), Patch(color='#F4A259', label='0.15–0.30 m'), Patch(color='#D1495B', label='0.30 넘음: 0.3–1 m'), Patch(color=WRONG, label='0.30 넘음: 1 m 넘음'), Patch(color='#EFEFEF', label='판단 일치 아님·잴 수 없음')], fontsize=4.5, loc='upper right')
         axs[0].set_title("(가) 판단 '일치' 패치 조각 · 잴 수 있는 거리 평균", fontsize=6); axs[0].set_xlabel(fr['lab'][0]); axs[0].set_ylabel(fr['lab'][1])
         nn0 = n[flag].mean(0) if flag.any() else np.array([0, 0, 1.]); a = nn0[:2] if np.linalg.norm(nn0[:2]) > .2 else np.array([1., 0])
         meta['section'] = section(axs[1], M, 'j', X0, a, 8., "(나) 단면(파랑 = 판단 '일치'의 평균된 신호)", sig_mask=same); draw_line(axs[0], fr, X0, a, 8.); zoom(axs[:1], fr, X0)
