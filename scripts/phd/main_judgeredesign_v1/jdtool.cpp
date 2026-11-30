@@ -101,6 +101,27 @@ int main(int argc, char** argv) {
       for (int k = 0; k < 4; k++) out[i*4+k] = cnt[k];
     }
     FILE* fp = fopen(argv[6], "wb"); fwrite(out.data(), 8, out.size(), fp); fclose(fp);
+  } else if (mode == "msf") {
+    // 다중 스케일 차원성 한 크기: cores (nc×4: x y z radius) -> out nc×4: 둘레 점 수, p1 p2 p3 (고윳값 비율, 큰 차례, 합 1; 점 3개 미만이면 NaN)
+    vector<double> C = readf(argv[4], nc*4); vector<double> out(nc*4, NAN);
+    #pragma omp parallel for schedule(dynamic, 256)
+    for (long long i = 0; i < (long long)nc; i++) {
+      const double* q = &C[i*4]; double c[3] = {q[0], q[1], q[2]}, r = q[3]; double lo[3] = {c[0]-r, c[1]-r, c[2]-r}, hi[3] = {c[0]+r, c[1]+r, c[2]+r};
+      double s[3] = {0, 0, 0}, ss[6] = {0, 0, 0, 0, 0, 0}; long long m = 0;
+      G.box(lo, hi, [&](uint32_t pi) { double d[3] = {P[3*pi]-c[0], P[3*pi+1]-c[1], P[3*pi+2]-c[2]}; if (d[0]*d[0]+d[1]*d[1]+d[2]*d[2] > r*r) return;
+        m++; s[0] += d[0]; s[1] += d[1]; s[2] += d[2]; ss[0] += d[0]*d[0]; ss[1] += d[1]*d[1]; ss[2] += d[2]*d[2]; ss[3] += d[0]*d[1]; ss[4] += d[0]*d[2]; ss[5] += d[1]*d[2]; });
+      out[i*4] = m; if (m < 3) continue;
+      double mu[3] = {s[0]/m, s[1]/m, s[2]/m}; double a = ss[0]/m - mu[0]*mu[0], b = ss[1]/m - mu[1]*mu[1], cc = ss[2]/m - mu[2]*mu[2], d = ss[3]/m - mu[0]*mu[1], e = ss[4]/m - mu[0]*mu[2], f = ss[5]/m - mu[1]*mu[2];
+      // 대칭 3x3 고윳값(삼각 함수 풀이)
+      double p1 = d*d + e*e + f*f, l[3];
+      if (p1 < 1e-30) { l[0] = a; l[1] = b; l[2] = cc; }
+      else { double qq = (a + b + cc)/3; double p2 = (a-qq)*(a-qq) + (b-qq)*(b-qq) + (cc-qq)*(cc-qq) + 2*p1; double p = sqrt(p2/6);
+        double B[6] = {(a-qq)/p, (b-qq)/p, (cc-qq)/p, d/p, e/p, f/p}; double detB = B[0]*(B[1]*B[2]-B[5]*B[5]) - B[3]*(B[3]*B[2]-B[5]*B[4]) + B[4]*(B[3]*B[5]-B[1]*B[4]);
+        double rr = detB/2; double phi = rr <= -1 ? M_PI/3 : (rr >= 1 ? 0 : acos(rr)/3); l[0] = qq + 2*p*cos(phi); l[2] = qq + 2*p*cos(phi + 2*M_PI/3); l[1] = 3*qq - l[0] - l[2]; }
+      sort(l, l+3, greater<double>()); for (int k = 0; k < 3; k++) l[k] = max(0., l[k]); double t = l[0] + l[1] + l[2]; if (t <= 0) continue;
+      for (int k = 0; k < 3; k++) out[i*4+1+k] = l[k]/t;
+    }
+    FILE* fp = fopen(argv[6], "wb"); fwrite(out.data(), 8, out.size(), fp); fclose(fp);
   } else { fprintf(stderr, "mode\n"); return 2; }
   return 0;
 }

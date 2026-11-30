@@ -19,61 +19,53 @@ def laz(lo, hi):
         xs.append(np.c_[x[m], y[m], np.asarray(L.z)[m] + ZB - SH[2]]); cs.append(np.asarray(L.classification)[m]); del L
     return np.concatenate(xs), np.concatenate(cs)
 def features(Wfull, cores):
-    """cores (n,3) -> (n, 2*len(SCALES)), 둘레 점 수 (n, len)"""
+    """cores (n,3) -> (n, 2*len(SCALES)) 삼각형 좌표 (a, b) = (p1−p2, 2(p2−p3)), 둘레 점 수 (n, len). 크기마다 D/20 칸으로 솎은 점군(jdtool msf, 칸 = 반지름)."""
     F = np.full((len(cores), 2*len(SCALES)), np.nan); NN = np.zeros((len(cores), len(SCALES)), np.int32)
     for si, D in enumerate(SCALES):
-        vs = max(D/20, 0.0125); first, _ = D3.voxel_pick(Wfull, vs); X = Wfull[first]; tr = cKDTree(X)
-        for s in range(0, len(cores), 20000):
-            q = cores[s:s+20000]; nb = tr.query_ball_point(q, D/2, workers=24); cnt = np.array([len(x) for x in nb]); NN[s:s+len(q), si] = cnt
-            ids = np.concatenate([np.asarray(x, np.int64) for x in nb]) if cnt.sum() else np.zeros(0, np.int64); own = np.repeat(np.arange(len(q)), cnt)
-            if not len(ids): continue
-            Pn = X[ids]; mu = np.stack([np.bincount(own, Pn[:, k], len(q)) for k in range(3)], 1)/np.maximum(cnt, 1)[:, None]; Dv = Pn - mu[own]
-            Cv = np.zeros((len(q), 3, 3))
-            for a in range(3):
-                for b in range(a, 3): Cv[:, a, b] = Cv[:, b, a] = np.bincount(own, Dv[:, a]*Dv[:, b], len(q))
-            ok = cnt >= MINN; w = np.linalg.eigvalsh(Cv[ok])[:, ::-1]; w = np.maximum(w, 0); p = w/np.maximum(w.sum(1, keepdims=True), 1e-30)
-            F[s:s+len(q), 2*si][ok] = p[:, 0] - p[:, 1]; F[s:s+len(q), 2*si + 1][ok] = 2*(p[:, 1] - p[:, 2])
+        vs = max(D/20, 0.0125); first, _ = D3.voxel_pick(Wfull, vs); X = Wfull[first]
+        o = jd('msf', X, np.c_[cores, np.full(len(cores), D/2)], cell=max(D/2, 0.1)); NN[:, si] = o[:, 0]; ok = o[:, 0] >= MINN
+        F[ok, 2*si] = o[ok, 1] - o[ok, 2]; F[ok, 2*si + 1] = 2*(o[ok, 2] - o[ok, 3])
         print('SCALE', round(D, 3), 'cloud', len(X), 'median nb', int(np.median(NN[:, si])), flush=True)
     return F, NN
 def main():
     T = Timer(); B, site = scope_buildings(); rng = np.random.default_rng(V(C, 'precision_map', 'seed')); rec = {}
-    for prior in PRIORS:
-        Dz = loadz(JD/f'detect_{prior}.npz'); groups = sorted(set(Dz['group'].tolist())); feats = {}; train = {'X': [], 'y': [], 'grp': []}; newF = np.full((len(Dz.get('new_xyz', [])), 2*len(SCALES)), np.nan); newNN = np.zeros((len(newF), len(SCALES)), np.int32)
-        for gname in groups:
-            t0 = T.s(); blds = sorted(set(Dz['building'][Dz['group'] == gname].tolist()))
-            PL = loadz(inp('patches', prior='LoD2'), ['centre', 'building']); gL = np.isin(PL['building'], blds); P2 = loadz(inp('patches', prior=prior), ['centre', 'building']); gP = np.isin(P2['building'], blds)
-            cen = np.r_[PL['centre'][gL, :2], P2['centre'][gP, :2]]; ct = cKDTree(cen); lo = cen.min(0) - 8; hi = cen.max(0) + 8
-            tiles = [t for t in D3.TILES if (lambda c: c[0] <= hi[0] and c[1] >= lo[0] and c[2] <= hi[1] and c[3] >= lo[1])(tile_core(t))]
-            def keep(q):
-                m = (q[:, 0] >= lo[0]) & (q[:, 0] <= hi[0]) & (q[:, 1] >= lo[1]) & (q[:, 1] <= hi[1]); out = np.zeros(len(q), bool)
-                if m.any(): d, _ = ct.query(q[m, :2], distance_upper_bound=7.5, workers=24); out[np.flatnonzero(m)] = np.isfinite(d)
-                return out
-            W, _, _ = D3.load_region(tiles, keep)
-            # 표본: 건물 = '두 자료' 국소 표면의 무게중심에 가장 가까운 MVS 점
-            mg = (Dz['group'] == gname) & (Dz['detect'] == 0) & np.isfinite(Dz['nearest_xyz']).all(1); Xb = Dz['nearest_xyz'][mg]
-            # 건물이 아닌 점 = 항공 LiDAR 2·20 근처, 6 없음
-            A, ac = laz(lo, hi); fW, _ = D3.voxel_pick(W, 0.25); Ws = W[fW]
-            t_ng = cKDTree(A[np.isin(ac, [2, 20])]); t_b = cKDTree(A[ac == 6]) if (ac == 6).any() else None
-            d1, _ = t_ng.query(Ws, distance_upper_bound=.25, workers=24); ok = np.isfinite(d1)
-            if t_b is not None: d2, _ = t_b.query(Ws, distance_upper_bound=.5, workers=24); ok &= ~np.isfinite(d2)
-            Xn = Ws[ok]; per = int(np.ceil(CAP/len(groups)))   # 부류마다 최대 CAP: 묶음마다 CAP/묶음 수까지 무작위로 미리 고름(특징 셈 줄임)
+    DZ = {p: loadz(JD/f'detect_{p}.npz') for p in PRIORS}; groups = sorted(set(DZ['LoD2']['group'].tolist())); per = int(np.ceil(CAP/len(groups)))
+    TR = {p: {'X': [], 'y': []} for p in PRIORS}; NF = {p: np.full((len(DZ[p]['new_xyz']), 2*len(SCALES)), np.nan) for p in PRIORS}; NN_ = {p: np.zeros((len(DZ[p]['new_xyz']), len(SCALES)), np.int32) for p in PRIORS}
+    PL = loadz(inp('patches', prior='LoD2'), ['centre', 'building']); PA = loadz(inp('patches', prior='ALS'), ['centre', 'building'])
+    for gname in groups:
+        t0 = T.s(); blds = sorted(set(DZ['LoD2']['building'][DZ['LoD2']['group'] == gname].tolist()))
+        cen = np.r_[PL['centre'][np.isin(PL['building'], blds), :2], PA['centre'][np.isin(PA['building'], blds), :2]]; ct = cKDTree(cen); lo = cen.min(0) - 8; hi = cen.max(0) + 8
+        tiles = [t for t in D3.TILES if (lambda c: c[0] <= hi[0] and c[1] >= lo[0] and c[2] <= hi[1] and c[3] >= lo[1])(tile_core(t))]
+        def keep(q):
+            m = (q[:, 0] >= lo[0]) & (q[:, 0] <= hi[0]) & (q[:, 1] >= lo[1]) & (q[:, 1] <= hi[1]); out = np.zeros(len(q), bool)
+            if m.any(): d, _ = ct.query(q[m, :2], distance_upper_bound=7.5, workers=24); out[np.flatnonzero(m)] = np.isfinite(d)
+            return out
+        W, _, _ = D3.load_region(tiles, keep)
+        # 건물이 아닌 점(두 사전 정보 같음): 항공 LiDAR 2·20 점 0.25 m 안, 6 은 0.5 m 안에 없음, 0.25 m 칸 솎음
+        A, ac = laz(lo, hi); fW, _ = D3.voxel_pick(W, 0.25); Ws = W[fW]
+        d1, _ = cKDTree(A[np.isin(ac, [2, 20])]).query(Ws, distance_upper_bound=.25, workers=24); ok = np.isfinite(d1)
+        if (ac == 6).any(): d2, _ = cKDTree(A[ac == 6]).query(Ws, distance_upper_bound=.5, workers=24); ok &= ~np.isfinite(d2)
+        Xn = Ws[ok]; nall = len(Xn)
+        if len(Xn) > per: Xn = Xn[np.sort(rng.choice(len(Xn), per, replace=False))]
+        parts = [Xn]; idx = {}; off = len(Xn)
+        for p in PRIORS:
+            Dz = DZ[p]; mg = (Dz['group'] == gname) & (Dz['detect'] == 0) & np.isfinite(Dz['nearest_xyz']).all(1); Xb = Dz['nearest_xyz'][mg]; ball = len(Xb)
             if len(Xb) > per: Xb = Xb[np.sort(rng.choice(len(Xb), per, replace=False))]
-            if len(Xn) > per: Xn = Xn[np.sort(rng.choice(len(Xn), per, replace=False))]
-            rec[f'{prior}|{gname}|samples'] = dict(building_used=int(len(Xb)), building_all=int(mg.sum()), non_building_used=int(len(Xn)), non_building_all=int(ok.sum()), als_points=int(len(A)), als_classes={int(k): int(v) for k, v in zip(*np.unique(ac, return_counts=True))})
-            mn = Dz['new_group'] == gname if 'new_group' in Dz else np.zeros(0, bool); cores = np.r_[Xb, Xn, Dz['new_xyz'][mn]] if len(newF) else np.r_[Xb, Xn]
-            F, NN = features(W, cores); nb_, nn_ = len(Xb), len(Xn)
-            train['X'] += [F[:nb_], F[nb_:nb_ + nn_]]; train['y'] += [np.ones(nb_, np.int8), np.zeros(nn_, np.int8)]; train['grp'] += [np.full(nb_ + nn_, gname)]
-            if len(newF): newF[mn] = F[nb_ + nn_:]; newNN[mn] = NN[nb_ + nn_:]
-            print('G2', prior, gname, rec[f'{prior}|{gname}|samples'], round(T.s() - t0), flush=True); del W
-        X = np.concatenate(train['X']); y = np.concatenate(train['y']); ok = np.isfinite(X).all(1); X = X[ok]; y = y[ok]
-        for c_ in (0, 1):   # 부류마다 최대 CAP(무작위)
-            ii = np.flatnonzero(y == c_)
-            if len(ii) > CAP: drop = rng.choice(ii, len(ii) - CAP, replace=False); keepm = np.ones(len(y), bool); keepm[drop] = False; X = X[keepm]; y = y[keepm]
+            mn = np.flatnonzero(Dz['new_group'] == gname); parts += [Xb, Dz['new_xyz'][mn]]; idx[p] = (off, len(Xb), mn); off += len(Xb) + len(mn)
+            rec[f'{p}|{gname}|samples'] = dict(building_used=int(len(Xb)), building_all=int(ball), non_building_used=int(len(Xn)), non_building_all=int(nall), new=int(len(mn)))
+        rec[f'als_classes|{gname}'] = {int(k): int(v) for k, v in zip(*np.unique(ac, return_counts=True))}
+        F, NN = features(W, np.concatenate(parts))
+        for p in PRIORS:
+            o0, nb_, mn = idx[p]; TR[p]['X'] += [F[o0:o0 + nb_], F[:len(Xn)]]; TR[p]['y'] += [np.ones(nb_, np.int8), np.zeros(len(Xn), np.int8)]
+            NF[p][mn] = F[o0 + nb_:o0 + nb_ + len(mn)]; NN_[p][mn] = NN[o0 + nb_:o0 + nb_ + len(mn)]
+        print('G2', gname, {k: v for k, v in rec.items() if gname in k}, round(T.s() - t0), flush=True); del W
+    for p in PRIORS:
+        X = np.concatenate(TR[p]['X']); y = np.concatenate(TR[p]['y']); ok = np.isfinite(X).all(1); X = X[ok]; y = y[ok]; newF = NF[p]
         clf = LinearSVC(class_weight='balanced', C=1.0, max_iter=20000, random_state=0); cv = cross_val_score(clf, X, y, cv=5).tolist(); clf.fit(X, y)
         okn = np.isfinite(newF).all(1); conf = np.full(len(newF), np.nan); cls = np.full(len(newF), -1, np.int8)
         if okn.any(): conf[okn] = clf.decision_function(newF[okn]); cls[okn] = (conf[okn] > 0).astype(np.int8)
-        savez(JD/f'stage2_{prior}.npz', feat=newF.astype(np.float32), nn=newNN, cls=cls, conf=conf, scales=SCALES, coef=clf.coef_, intercept=clf.intercept_, train_X=X.astype(np.float32), train_y=y)
-        rec[prior] = dict(train_building=int((y == 1).sum()), train_non_building=int((y == 0).sum()), cv_accuracy=cv, new=int(len(newF)), new_building=int((cls == 1).sum()), new_non_building=int((cls == 0).sum()), new_not_computed=int((cls == -1).sum()))
-        print('S2', prior, rec[prior], flush=True)
+        savez(JD/f'stage2_{p}.npz', feat=newF.astype(np.float32), nn=NN_[p], cls=cls, conf=conf, scales=SCALES, coef=clf.coef_, intercept=clf.intercept_, train_X=X.astype(np.float32), train_y=y)
+        rec[p] = dict(train_building=int((y == 1).sum()), train_non_building=int((y == 0).sum()), train_dropped_nan=int((~ok).sum()), cv_accuracy=cv, new=int(len(newF)), new_building=int((cls == 1).sum()), new_non_building=int((cls == 0).sum()), new_not_computed=int((cls == -1).sum()))
+        print('S2', p, rec[p], flush=True)
     dump(JD/'stage2_records.json', dict(at=now(), scales_m=SCALES.tolist(), **jsafe(rec))); progress(f'4절 2단계 끝: {json.dumps({p: jsafe(rec[p]) for p in PRIORS}, ensure_ascii=False)[:500]}, {T.s():.0f} s')
 if __name__ == '__main__': main()

@@ -57,7 +57,7 @@ def jd(mode, pts, cores, covered=None, cell=0.5):
     subprocess.run([str(JBIN), mode, str(pf), str(len(pts)), str(cf), str(len(cores)), str(of), str(vf) if covered is not None else '-', str(cell)], check=True,
                    env=dict(os.environ, OMP_NUM_THREADS=os.environ.get('GT_THREADS', '24')))
     if mode == 'ids': out = np.fromfile(of, '<u4').reshape(-1, 2)
-    else: out = np.fromfile(of, '<f8').reshape(len(cores), {'cyl': 7, 'col': 4}[mode])
+    else: out = np.fromfile(of, '<f8').reshape(len(cores), {'cyl': 7, 'col': 4, 'msf': 4}[mode])
     if covered is not None: covered[:] = np.fromfile(vf, np.uint8)
     for f in (pf, cf, of, vf):
         if f.exists(): f.unlink()
