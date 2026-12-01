@@ -1,0 +1,642 @@
+{
+ "task_id": "PHD-MAIN-JUDGEREDESIGN-v1",
+ "created_at": "2026-12-01",
+ "scientific_verdict": null,
+ "no_training": true,
+ "kinds": {
+  "원문 값": "발표된 방법의 원문에 적힌 값",
+  "원문 규칙으로 자료에서 정함": "원문이 정한 규칙을 이 자료에 적용해 얻은 값(값은 결과 파일에 기록)",
+  "이 연구가 정함": "원문이 사용자에게 맡긴 값으로, 발주문이 정함",
+  "[제안]": "사용자가 확정하지 않은 값(발주문의 [제안] 또는 발주문에 없어 이 작업이 채운 값). 보고서에 모아 적음"
+ },
+ "frame": {
+  "crs": [
+   "EPSG:25832",
+   "원문 값",
+   "저장소 규칙"
+  ],
+  "local_shift_xyz_m": [
+   [
+    690953,
+    5336071,
+    604
+   ],
+   "원문 값",
+   "OPF scene_reference_frame.json base_to_canonical.shift 의 부호 반대"
+  ]
+ },
+ "inputs": {
+  "colmap_model": [
+   "/art/phase-payloads/phd/main_widen0_v2/PHD-MAIN-WIDEN0-v2/mvs/full/sparse",
+   "원문 값",
+   "MVS 점군을 만든 819장 모형(COLMAP 4.0.4, PINHOLE 1400x1013)"
+  ],
+  "camera_position_observations": [
+   "/art/phase-payloads/p0-audit/data/work/opf/opf/projected_input_cameras.json",
+   "원문 값",
+   "Pix4D OPF, 지역 좌표계 GNSS 카메라 위치와 정밀도(sigmas)"
+  ],
+  "camera_names": [
+   "/art/phase-payloads/p0-audit/data/work/opf/opf/camera_list.json",
+   "원문 값",
+   "OPF id -> 영상 이름"
+  ],
+  "patches": [
+   "/art/phase-payloads/phd/main_judgeprobe_v1/PHD-MAIN-JUDGEPROBE-v1/patch_{prior}.npz",
+   "원문 값",
+   "앞 작업과 같은 국소 표면"
+  ],
+  "mvs_points": [
+   "/art/phase-payloads/phd/main_widen0_v2/PHD-MAIN-WIDEN0-v2/holdout/internal/points/{tile}/mvs_a_xyz.npy",
+   "원문 값",
+   "WIDEN0, 솎지 않음, 구역 자기 칸만"
+  ],
+  "als_points": [
+   "/art/phase-payloads/phd/main_widen0_v2/PHD-MAIN-WIDEN0-v2/holdout/internal/points/{tile}/als_xyz.npy",
+   "원문 값",
+   "WIDEN0 항공 LiDAR 점(원래 자리), 패치 자리 = 원래 자리 + 건물의 als_shift_m"
+  ],
+  "als_classified": [
+   "/art/phase-payloads/p0-audit/data/raw/als/{690_5335,690_5336,691_5335,691_5336}.laz",
+   "원문 값",
+   "항공 LiDAR 분류 코드(2단계 건물이 아닌 점 표본에만)"
+  ],
+  "truth_points": [
+   "WIDEN0 .../points/{tile}/gt_xyz.npy 와 앞 작업 채점 파일(/jr/gt, /jr/eval_v6/thin_*)",
+   "원문 값",
+   "채점과 그림 색칠에만"
+  ],
+  "previous_judgement": [
+   "/jr/judgeC_{prior}.npz (answer 열), /jr/pieces/{prior}__*.npz",
+   "원문 값",
+   "앞 작업 결과(채점의 정답 없음 빼기·예전 판단 줄)"
+  ]
+ },
+ "precision_map": {
+  "method": [
+   "James 외 2017 몬테카를로: 영상 관측·기준 관측에 정밀도만큼 정규 잡음 -> 자세를 푼 번들 조정 되풀이 -> 접합점 X·Y·Z 표준편차",
+   "원문 값",
+   "James 외 2017, 2.2절·그림 3"
+  ],
+  "implementation": [
+   "pycolmap 4.0.4 create_pose_prior_bundle_adjuster (Ceres), 카메라 위치 사전 관측 = 지역 좌표 직교(CARTESIAN), 공분산 = diag(sigmas²)",
+   "이 연구가 정함",
+   "COLMAP 명령줄 bundle_adjuster 는 위치 관측을 넣을 수 없음"
+  ],
+  "reference_run": [
+   "오차를 넣지 않은 자세 사전 번들 조정, 반복 최대 1000회(수렴까지)",
+   "원문 값 / 반복 최대는 이 연구가 정함",
+   "James 외 2017 그림 3 첫 단계"
+  ],
+  "refine": {
+   "poses": [
+    true,
+    "원문 값",
+    "발주문 3.4-3"
+   ],
+   "points3D": [
+    true,
+    "원문 값",
+    ""
+   ],
+   "focal_length": [
+    true,
+    "[제안]",
+    "COLMAP bundle_adjuster 기본값(초점 거리 풂, 주점 고정). 원문은 자체 보정을 포함한 번들 조정"
+   ],
+   "principal_point": [
+    false,
+    "[제안]",
+    "COLMAP 기본값"
+   ],
+   "extra_params": [
+    "PINHOLE 이라 없음",
+    "원문 값",
+    ""
+   ]
+  },
+  "excluded_position_observations": [
+   "모형 카메라 중심에서 1 m 넘게 떨어진 카메라 위치 관측(3대, 2.4~8.6 m; 나머지 816대는 0.09 m 안)",
+   "[제안]",
+   "기준 번들 조정이 MVS 를 만든 자세에서 벗어나지 않게. 0.2~2 m 사이에 관측이 없어 문턱을 0.2~2 m 어디에 두어도 같은 3대"
+  ],
+  "image_noise_px": [
+   "기준 번들 조정 뒤 재투영 잔차의 좌표 성분 RMS(x·y 따로, 각 축에 그 값)",
+   "원문 규칙으로 자료에서 정함",
+   "James 외 2017: 영상 관측 정밀도 = 재투영 오차(tie point accuracy)"
+  ],
+  "position_noise_m": [
+   "카메라마다 OPF sigmas(x, y, z)",
+   "원문 규칙으로 자료에서 정함",
+   "자료에 든 정밀도"
+  ],
+  "orientation_observations": [
+   "쓰지 않음(OPF 자세 관측 정밀도 4~6°, pycolmap 자세 사전 관측은 위치만)",
+   "[제안]",
+   ""
+  ],
+  "iterations": {
+   "start": [
+    500,
+    "원문 규칙으로 자료에서 정함",
+    "발주문 3.4"
+   ],
+   "max": [
+    4000,
+    "원문 값",
+    "James 외 2017 사례"
+   ],
+   "stable_rule": [
+    "마지막 100회 동안 접합점 σ(X·Y·Z 각각) 중앙값의 상대 변화 < 1 % 이고, 접합점마다 상대 변화의 95번째 백분위 < 5 % 이면 안정",
+    "[제안]",
+    "원문은 '안정될 때까지'만 적음"
+   ],
+   "step": [
+    500,
+    "[제안]",
+    "안정되지 않으면 500회씩 늘림"
+   ]
+  },
+  "seed": [
+   20261201,
+   "이 연구가 정함",
+   ""
+  ],
+  "parallel": [
+   "되풀이마다 시드 = seed + 되풀이 번호, 결과는 되풀이 번호 차례로 모음(값이 병렬 수에 달리지 않음)",
+   "이 연구가 정함",
+   ""
+  ],
+  "interpolation": [
+   "MVS 점마다 3차원 가장 가까운 접합점의 σ_X·σ_Y·σ_Z",
+   "이 연구가 정함",
+   "원문은 방법을 정하지 않음(James 외 2017 은 격자 내삽). CloudCompare 의 다른 점군에서 값 옮기기 기본(가장 가까운 점)"
+  ],
+  "tie_points_used": [
+   "기준 번들 조정의 모든 접합점(트랙 길이 2 이상)",
+   "원문 값",
+   ""
+  ],
+  "solver": [
+   "Ceres LM, 함수 허용치 1e-6·기울기 1e-10·매개변수 1e-8(Ceres 기본 수렴 조건), 반복 최대 1000, 잡음 넣은 되풀이는 기준 해에서 출발",
+   "[제안]",
+   "COLMAP 기본(함수 허용치 0, 반복 100)으로는 한 번에 약 180 s, 100회 안에 수렴하지 않음(시험 p1_ba_probe)"
+  ]
+ },
+ "m3c2": {
+  "core_point": [
+   "국소 표면의 중심 = centre + prior_height_m × normal (사전 정보 높이가 빈 항공 LiDAR 277조각은 centre)",
+   "이 연구가 정함",
+   "원문은 핵심점을 사용자가 정하게 함"
+  ],
+  "normal": {
+   "LoD2": [
+    "패치 표의 법선(면의 법선)",
+    "원문 값",
+    "Lague 외 2013, 3.2절"
+   ],
+   "ALS": [
+    "핵심점 둘레 항공 LiDAR 점(원래 자리 + 정합 이동)에 맞춘 평면의 법선(주성분 최소 고윳값 벡터), 부호 = 패치 법선 쪽",
+    "원문 값",
+    "Lague 외 2013, 3.2절. 패치 표의 법선은 항공 LiDAR TIN 면 조각 단위 법선이라 정의가 다름"
+   ],
+   "ALS_normal_scale_D_m": [
+    2.0,
+    "[제안]",
+    "원문은 D 를 사용자가 정하게 함. 항공 LiDAR 1 m² 당 약 24점, 지름 2 m 에 약 56점(2.5절)"
+   ],
+   "ALS_normal_min_points": [
+    3,
+    "[제안]",
+    "평면을 맞출 수 있는 최소 수, 미만이면 패치 법선"
+   ]
+  },
+  "m_MVS": [
+   "원통 안 MVS 점의 법선 방향 거리의 평균",
+   "원문 값",
+   "Lague 외 2013, 3.1.3절"
+  ],
+  "m_prior": {
+   "LoD2": [
+    "원통의 축이 면과 만나는 점 = 핵심점(거리 0)",
+    "원문 값",
+    "LoD2 는 면"
+   ],
+   "ALS": [
+    "원통 안 항공 LiDAR 점(4개 이상)의 평균. 4개 미만이면 원통의 축이 항공 LiDAR 면(패치 정사각형, TIN)과 만나는 점 = 핵심점",
+    "원문 값 / 4개 미만 처리는 [제안]",
+    "지름 0.36 m 원통 안 항공 LiDAR 점 중앙값 2개(2.5절)"
+   ]
+  },
+  "min_points": [
+   4,
+   "원문 값",
+   "Lague 외 2013, 3.3절·5.3절"
+  ],
+  "diameter_m": [
+   0.36,
+   "이 연구가 정함",
+   "한 변 0.25 m 대각선 0.354 m 를 덮음"
+  ],
+  "half_length_first_m": [
+   1.0,
+   "원문 값",
+   "Lague 외 2013, 5.3절 적용 사례"
+  ],
+  "second": {
+   "rule": [
+    "첫 계산에서 MVS 점 4개 미만인 지붕 국소 표면만, 법선 방향 앞뒤로 장면에서 가장 높은 건물의 높이. 벽은 하지 않음",
+    "[제안]",
+    "두 번 계산은 Lague 외 2013, 5.3절"
+   ],
+   "height_rule": [
+    "151동 LoD2 패치 가운데 가장 높은 지붕 패치 중심 높이 − 그 자리 지면 높이(앞 작업 1 m 지면 모형 dtm_1m)",
+    "원문 규칙으로 자료에서 정함",
+    ""
+   ]
+  },
+  "overlap": [
+   "이웃 원통의 겹친 점은 두 국소 표면 모두에 씀",
+   "원문 값",
+   "발주문 3.3"
+  ]
+ },
+ "detection_limit": {
+  "formula": [
+   "L = 1.96 × (√(σ_MVS² + σ_사전²) + reg)",
+   "원문 값",
+   "Lague 외 2013 식 1, James 외 2017 식 2, CloudCompare M3C2 LOD 코드"
+  ],
+  "sigma_MVS": [
+   "정밀도 지도 σ_X·σ_Y·σ_Z 를 법선으로 옮김: √((N_x σ_X)² + (N_y σ_Y)² + (N_z σ_Z)²), 원통 안 MVS 점들의 무게중심에 가장 가까운 MVS 점에서 읽음",
+   "원문 값",
+   "James 외 2017 식 2·그림 4, CloudCompare ComputePMUncertainty 와 같은 고름(발주문 '평균 자리')"
+  ],
+  "sigma_prior_m": {
+   "ALS": [
+    0.15,
+    "원문 값",
+    "자료 사양 상수(James 외 2017 방식)"
+   ],
+   "LoD2": [
+    0.3,
+    "원문 값",
+    "자료 사양 상수"
+   ]
+  },
+  "reg_m": [
+   0.0,
+   "원문 값",
+   "James 외 2017"
+  ],
+  "z": [
+   1.96,
+   "원문 값",
+   "Lague 외 2013, 3.3절"
+  ]
+ },
+ "detection": {
+  "rules": [
+   "|거리| ≤ L 유의한 변화 없음 -> 두 자료; |거리| > L 유의한 변화 있음 -> MVS 점군; 두 계산 모두 MVS 점 4개 미만 -> MVS 점이 없음 -> 사전 정보; 어느 원통에도 들지 않은 MVS 점 -> 사전 정보가 없음 -> MVS 점군",
+   "원문 값",
+   "Lague 외 2013, 5.3절 / 발주문 3.6"
+  ],
+  "coverage_patches": [
+   "원통 덮임(사전 정보가 없음 찾기)은 범위 안 모든 사전 정보 패치(151동 패치 파일 전부)의 원통으로 셈",
+   "[제안]",
+   "앞 작업 갈래 나가 151동 모든 LoD2 패치로 '설명됨'을 셈한 것과 같게"
+  ],
+  "no_prior_range": [
+   "대상 건물 LoD2 패치 중심에서 XY 5.0 m 안의 MVS 점, 점의 건물 = XY 가장 가까운 범위 건물 LoD2 패치의 건물",
+   "원문 값",
+   "앞 작업 judgerev_v1.json branch_b.range(두 사전 정보 모두 LoD2 패치로 범위)"
+  ],
+  "no_prior_thin": [
+   "0.25 m 3차원 칸마다 칸 점들의 무게중심에 가장 가까운 점 하나 = 국소 표면 하나(0.0625 m²)",
+   "원문 값",
+   "앞 작업 branch_b.voxel_m·sample_rule 과 같음"
+  ],
+  "no_prior_normal": [
+   "표본점 둘레 0.5 m 안 MVS 점(10개 이상)의 주성분 법선, 부호 = 표본점을 만든 영상의 카메라 쪽, 위 성분 > 0.5 지붕 아니면 벽",
+   "원문 값",
+   "앞 작업 branch_b.normal·roof_rule"
+  ],
+  "no_prior_target": [
+   "표본점 + (원통(지붕 반지름 0.075 m, 벽 0.125 m) 안·표본점 ±0.15 m 안 MVS 점의 평균 법선 거리) × 법선",
+   "원문 값",
+   "앞 작업 branch_b.target"
+  ]
+ },
+ "stage2": {
+  "method": [
+   "다중 스케일 차원성(Brodu·Lague 2012): 크기마다 둘레 점 주성분 고윳값 비율(λ1, λ2, λ3 합 1) -> 삼각형 좌표(a = λ1−λ2, b = 2(λ2−λ3)) 두 값 x 크기 수 -> 선형 SVM",
+   "원문 값",
+   "Brodu·Lague 2012, 2절·3절"
+  ],
+  "implementation": [
+   "CloudCompare CANUPO 는 학습이 화면에서만 되어 원문대로 직접 구현(scikit-learn LinearSVC, 균형 가중)",
+   "이 연구가 정함",
+   ""
+  ],
+  "scales_diameter_m": {
+   "min_rule": [
+    "MVS 점 간격 중앙값(0.025 m)의 10배 = 0.25 m",
+    "원문 규칙으로 자료에서 정함",
+    "가장 작은 크기에 둘레 점이 충분히(약 수십 개) 들게"
+   ],
+   "max_rule": [
+    "나무 한 그루 폭 10 m",
+    "원문 규칙으로 자료에서 정함",
+    ""
+   ],
+   "count": [
+    20,
+    "원문 규칙으로 자료에서 정함",
+    "원문 사례 19·22개"
+   ],
+   "spacing": [
+    "로그 간격",
+    "이 연구가 정함",
+    ""
+   ]
+  },
+  "neighbour_cloud": [
+   "크기 D 마다 MVS 점군을 D/20 3차원 칸(칸 무게중심에 가장 가까운 점)으로 솎은 점군에서 둘레 점을 찾음(최소 칸 0.0125 m)",
+   "[제안]",
+   "계산량. 원문은 전체 점 또는 솎은 점(핵심점과 별도 점군)을 씀"
+  ],
+  "min_neighbours": [
+   3,
+   "원문 값",
+   "주성분 계산 최소"
+  ],
+  "samples": {
+   "building": [
+    "1단계 판정이 '두 자료'인 국소 표면 원통 안 MVS 점(국소 표면마다 무게중심에 가장 가까운 점 하나)",
+    "[제안]",
+    "발주문 2.4"
+   ],
+   "non_building": [
+    "항공 LiDAR 분류 2(지면)·20(지면 위 기타, 대부분 식생)인 점에서 0.25 m 안에 있고 0.5 m 안에 분류 6(건물) 항공 LiDAR 점이 없는 MVS 점(0.25 m 칸 솎음)",
+    "[제안]",
+    "발주문 2.4 후보. 참값 쓰지 않음"
+   ],
+   "max_per_class": [
+    200000,
+    "[제안]",
+    "계산량, 무작위(시드)"
+   ]
+  },
+  "keep": [
+   "분류 결과 '건물'인 점만 판정 MVS 점군으로 남김",
+   "원문 값",
+   "발주문 4절"
+  ],
+  "confidence": [
+   "SVM 결정 함수 값(경계에서의 부호 있는 거리)",
+   "원문 값",
+   "Brodu·Lague 2012 의 분류 확신 = 경계까지 거리"
+  ]
+ },
+ "stage3": {
+  "method": [
+   "통계적 이상치 제거: d_i = 가장 가까운 이웃 k 개까지 평균 거리, d_i > μ + α s 이면 제거",
+   "원문 값",
+   "Rusu 외 2008"
+  ],
+  "k": [
+   50,
+   "원문 값(공개 구현 예시)",
+   "원문 확인 불가 -> PCL StatisticalOutlierRemoval 설명서 예시 값(setMeanK(50))"
+  ],
+  "alpha": [
+   1.0,
+   "원문 값(공개 구현 예시)",
+   "원문 확인 불가 -> PCL 설명서 예시 값(setStddevMulThresh(1.0))"
+  ],
+  "unit": [
+   "이웃·μ·s 모두 그 건물 범위의 MVS 점군 전체(건물 LoD2 패치 중심 XY 5.0 m 안, 솎지 않음)",
+   "[제안]",
+   "발주문 5절"
+  ],
+  "after": [
+   "제거 뒤 원통 안 점 4개 미만이 되어도 판정은 그대로; 목표 위치 = 남은 점 평균, 0개면 그 국소 표면의 목표 없음(따로 셈)",
+   "원문 값 / 0개 처리는 [제안]",
+   "발주문 5절"
+  ]
+ },
+ "targets": {
+  "MVS": [
+   "핵심점 + m_MVS × 법선(값이 나온 계산의 원통)",
+   "원문 값",
+   ""
+  ],
+  "prior": [
+   "핵심점(LoD2) / centre + prior_height_m × normal(항공 LiDAR, 앞 작업 '사전 정보 단독'과 같은 자리)",
+   "원문 값",
+   "앞 작업 j4_targets ga(hT = 0)"
+  ],
+  "both": [
+   "두 자료 위치를 분산의 역수로 가중한 평균: 사전 정보 자리 + m_MVS·σ_사전²/(σ_사전² + σ_MVS²) (법선 방향)",
+   "원문 값",
+   "앞 작업 j2_fill.py 47줄 hT = h_MVS·σ_P²/(σ_P² + u_M²); σ 는 이 작업의 σ_사전·σ_MVS"
+  ],
+  "piece": [
+   "국소 표면마다 목표 조각(한 변 0.25 m, 목표 위치 중심, 국소 표면 법선), 앞 작업 j4 와 같은 0.25 m 칸 중복 빼기",
+   "원문 값",
+   ""
+  ]
+ },
+ "conditions": [
+  "MVS 점군 단독",
+  "사전 정보 단독",
+  "1단계",
+  "1~2단계",
+  "1~3단계",
+  "고정 기준 판단",
+  "예전 판단"
+ ],
+ "fixed_limit_m": [
+  0.3,
+  "원문 값",
+  "발주문 6.1"
+ ],
+ "previous_judgement_plan": [
+  "앞 작업 151동 판 '설정 1 판단'(묶음 하·하2 의 '판단'); 10동은 같은 판에서 10동 건물만",
+  "원문 값",
+  "발주문 6.1 '예전 판단'"
+ ],
+ "scoring": {
+  "code": [
+   "앞 작업 j5f_eval/j33_score(거리) + j32_tables_v6(셈) 복사, 정의 그대로",
+   "원문 값",
+   "카 정의"
+  ],
+  "taus_m": [
+   [
+    0.15,
+    0.3
+   ],
+   "원문 값",
+   ""
+  ],
+  "accuracy": [
+   "규칙 B-점: 목표 점(조각마다 5x5, 0.05 m) 가운데 관측(0.5 m) 안·정답 없음 아님·잴 수 있는 점에서 거리 ≤ τ 비율",
+   "원문 값",
+   ""
+  ],
+  "completeness": [
+   "5 cm 솎은 참값 건물 점에서 거리 ≤ τ 비율",
+   "원문 값",
+   ""
+  ],
+  "no_answer_for_new_pieces": [
+   "새 조각(사전 정보가 없음)은 앞 작업처럼 정답 코드 10(정답 없음 아님)",
+   "원문 값",
+   ""
+  ]
+ },
+ "truth_class": {
+  "rule": [
+   "국소 표면 기둥(옆 ±0.125 m, 지붕 ±10 m·벽 ±5 m, 법선 방향) 안 참값 점(gt_xyz, 솎지 않음) 가운데 그 자료의 자리 ± τ 안에 4개 이상이면 맞음",
+   "원문 값",
+   "앞 작업 판단 정답(judgeeval truth.column·min_points)"
+  ],
+  "positions": [
+   "사전 정보 = 사전 정보 목표 자리, MVS 점군 = m_MVS(값 없으면 없음)",
+   "원문 값",
+   ""
+  ]
+ },
+ "surface_distances": [
+  "국소 표면의 '…와 참값의 거리' = 그 조건 목표 조각 25점의 채점 정확성 거리(|t|) 중앙값(잴 수 있는 점만)",
+  "[제안]",
+  "채점과 같은 정의를 쓰려고"
+ ],
+ "figures": {
+  "dpi": [
+   300,
+   "원문 값",
+   "발주문 9"
+  ],
+  "colors": {
+   "두 자료": "#4C72B0",
+   "MVS 점군": "#DD8452",
+   "사전 정보": "#55A868",
+   "맞음": "#3FC1D9",
+   "틀림": "#A8202E"
+  }
+ },
+ "resources": {
+  "nice": 19,
+  "memory_per_process_gb": 32
+ },
+ "addendum1": {
+  "cloudcompare": [
+   "v2.14.beta4, qM3C2·qCSF 플러그인, 명령줄 -SILENT(jointbuildgs:judgeredesign-cc-v2)",
+   "이 연구가 정함",
+   "2.13.2 명령줄은 핵심점 법선(NormalMode=5)을 고를 수 없음, v2.14.beta 에서 고쳐짐"
+  ],
+  "input_format": [
+   "PLY 이진, 정밀도는 scalar_sx·scalar_sy·scalar_sz 속성",
+   "이 연구가 정함",
+   "ASC 6열은 법선으로 읽힘"
+  ],
+  "m3c2": {
+   "cloud1": [
+    "사전 정보: LoD2 = 건물 상자 ±2 m 안 LoD2 국소 표면 핵심점, 항공 LiDAR = 상자 안 항공 LiDAR 점 + 건물 정합 이동",
+    "[제안]",
+    "덧붙임 3.1 구름 1 = 사전 정보"
+   ],
+   "cloud2": [
+    "건물 상자 ±2 m 안 MVS 점군(두 번째 계산은 핵심점 XY 상자 ±1 m 의 모든 높이)",
+    "[제안]",
+    ""
+   ],
+   "core_points_normals": [
+    "묶음 나 핵심점·3.2절 법선, NormalMode=5",
+    "원문 값",
+    "덧붙임 3.1"
+   ],
+   "precision": [
+    "MVS = 묶음 가 정밀도 지도, 사전 정보 = 세 방향 상수(LoD2 0.30, 항공 LiDAR 0.15), 정합 0",
+    "원문 값",
+    "덧붙임 3.1"
+   ],
+   "min_points_and_prior_point": [
+    "CloudCompare 방식: 점 1개 이상이면 값, 사전 정보 쪽 = 구름 1 원통 안 점 평균",
+    "원문 값(공개 구현)",
+    "덧붙임 3.1"
+   ],
+   "second_calc": [
+    "첫 계산에서 값이 없는 지붕 핵심점만, 앞뒤 37.22 m",
+    "원문 규칙(앞 발주문 3.3) + CloudCompare 방식",
+    ""
+   ],
+   "detection": [
+    "유의한 변화 열 0 = 없음, 1 = 있음, 값 없음 = MVS 점이 없음",
+    "원문 값",
+    "덧붙임 3.1"
+   ],
+   "fixed": [
+    "CloudCompare 거리 |d| > 0.30 m = 있음",
+    "원문 값",
+    "덧붙임 4.1"
+   ]
+  },
+  "coverage": [
+   "사전 정보가 없음 = 묶음 나 규칙(둘레 6.5 m 모든 패치 원통) + 두 번째 원통은 첫 원통 점 0개인 지붕만",
+   "[제안]",
+   "CloudCompare 의 값 없음 = 점 0개"
+  ],
+  "csf": {
+   "values": [
+    "플러그인 명령줄 기본값: 장면 RELIEF(굳기 2), 천 해상도 2.0 m, 분류 기준 0.5 m, 되풀이 500, 경사 후처리 끔, 시간 간격 0.65",
+    "공개 구현 기본값",
+    "qCSFCommands.h"
+   ],
+   "region": [
+    "실험 지역 묶음 건물 패치 중심 상자 + 20 m 안 MVS 점군 전체(솎지 않음)",
+    "[제안]",
+    "덧붙임 3.2 실험 지역 하나의 MVS 점군 전체"
+   ],
+   "remove": [
+    "지면 점 가운데 사전 정보가 없음 점만 제거",
+    "원문 값",
+    "덧붙임 3.2"
+   ]
+  },
+  "sor": {
+   "tool": [
+    "CloudCompare -SOR 50 1.0(이웃 50, 배수 1.0), 임계값 = 평균 + 배수 x 표준편차(모집단, 점 자신 뺀 이웃 거리 평균)",
+    "원문 값(공개 구현)",
+    "CloudSamplingTools.cpp sorFilter"
+   ],
+   "unit": [
+    "건물 범위(건물 LoD2 패치 중심 XY 5 m 안) MVS 점, 2단계 제거 뒤",
+    "[제안]",
+    "앞 발주문 5절과 같음"
+   ]
+  },
+  "after_sor_value": [
+   "1~3단계의 MVS 값 = SOR 남은 점으로 CloudCompare M3C2 를 같은 값으로 다시 계산한 mean2(탐지 결과는 첫 계산 그대로)",
+   "[제안]",
+   ""
+  ],
+  "uncertainty": [
+   "덧붙임 2.5 표",
+   "원문 값",
+   ""
+  ],
+  "calibration": [
+   "Levi 외 2019, 넓이 같은 다섯 구간, 100 m² 미만 한 구간",
+   "원문 값",
+   "덧붙임 2.6"
+  ],
+  "edge_distance": [
+   "같은 면 이웃(0.25 m 격자 8방향)이 8개 미만인 패치 중심까지 거리",
+   "[제안]",
+   "덧붙임 2.8"
+  ]
+ }
+}
