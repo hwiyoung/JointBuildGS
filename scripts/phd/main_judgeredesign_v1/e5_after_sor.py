@@ -42,8 +42,8 @@ def collect():
         Dc = loadz(JC/f'detect_{prior}.npz'); N = len(Dc['patch']); m2 = np.full(N, np.nan); n2 = np.full(N, np.nan); s2 = np.full(N, np.nan)
         for ds in sorted((CC/prior).glob('*_[12]s')):
             r = E1.read_out(ds); pj = json.loads((ds/'prep.json').read_text()); rows = np.array(pj['rows']); assert r is not None, ds
-            v = r['xyz'] - Dc['core'][rows]; mean1 = np.einsum('ij,ij->i', v, Dc['normal'][rows]); mean1 = np.where(r['n1'] > 0, mean1, np.nan)
-            m2[rows] = mean1 + r['dist']; n2[rows] = r['n2']; s2[rows] = r['s2']
+            v = r['xyz'] - Dc['core'][rows]; mp = np.einsum('ij,ij->i', v, Dc['normal'][rows])   # 출력 = 구름 2 에 투영(ProjDestIndex 기본 1) → mean2
+            m2[rows] = np.where(r['n2'] > 0, mp, np.nan); n2[rows] = r['n2']; s2[rows] = r['s2']
         savez(JC/f'aftersor_{prior}.npz', mean2_sor=m2, n2_sor=n2, s2_sor=s2); tgt = (Dc['detect'] == 1) | (Dc['detect_fixed'] == 1)
         rec[prior] = dict(target_cores=int(tgt.sum()), no_value_after=int((tgt & ~np.isfinite(m2)).sum()), no_value_area_m2=float(Dc['area'][tgt & ~np.isfinite(m2)].sum())); print('SCOL', prior, rec[prior], flush=True)
     dump(JC/'aftersor_records.json', dict(at=now(), **rec)); progress(f'덧붙임 1 3.3 SOR 뒤 M3C2 옮김: {json.dumps(rec, ensure_ascii=False)}')

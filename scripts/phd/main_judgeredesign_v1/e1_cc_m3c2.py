@@ -7,7 +7,7 @@ CloudCompare 실행은 e1_cc_run.sh(별도 이미지, 이름 붙인 컨테이너
   핵심점 = 그 건물 국소 표면 핵심점, 법선 = 앞 발주문 3.2절 법선(핵심점 법선 방식 NormalMode=5).
   첫 계산: 지름 0.36 m, 앞뒤 1 m. 두 번째 계산: 첫 계산에서 값이 없는(CloudCompare 가 MVS 점을 못 찾은) 지붕 핵심점만, 앞뒤 = 가장 높은 건물 높이 37.22 m, 구름 2 = 그 핵심점 XY 상자 ±1 m 의 모든 높이.
   좌표는 건물 핵심점 평균(반올림)을 빼서 넣음(CloudCompare 는 좌표를 float 로 저장).
-출력 위치 = 구름 1 에 투영(ExportOption=0): 출력 점 − 핵심점 = mean1 × 법선 → mean1, mean2 = mean1 + M3C2 거리. 출력 차례 = 핵심점 차례(collect 에서 법선 평행으로 점검).
+출력 위치: 매개변수 이름은 ProjDestIndex(0 구름 1, 1 구름 2, 2 핵심점). 처음 실행은 'ExportOption=0'(읽히지 않는 이름)이라 기본값 1(구름 2)로 나옴 → 출력 점 − 핵심점 = mean2 × 법선. mean1 은 같은 입력을 ProjDestIndex=0 으로 다시 돌린 <건물>_<calc>p 에서 읽음(2026-12-01 22시 고침).
 -> /out/cc/m3c2/<prior>/<건물>_<calc>/{cloud1,cloud2,core}.ply, params.txt, cmd.txt, 출력 asc; /out/jdcc/detect_<prior>.npz. 사용: run.sh e1_cc_m3c2.py prep|collect [prior ...]"""
 from jd_common import *
 import d3_stage1 as D3
@@ -21,9 +21,9 @@ def ply(path, X, N=None, S=None):
     if S is not None: a['scalar_sx'], a['scalar_sy'], a['scalar_sz'] = S[:, 0], S[:, 1], S[:, 2]
     h = 'ply\nformat binary_little_endian 1.0\nelement vertex %d\n' % n + ''.join(f"property {'double' if t == '<f8' else 'float'} {k}\n" for k, t in dt) + 'end_header\n'
     with open(path, 'wb') as f: f.write(h.encode()); f.write(a.tobytes())
-def params(depth):
+def params(depth, proj=1):
     return '\n'.join(['[General]', 'M3C2VER=1', f'SearchScale={DI}', f'SearchDepth={depth}', 'NormalMode=5', 'NormalScale=1', 'UseMedian=false', 'UseSinglePass4Depth=true', 'PositiveSearchOnly=false',
-                      'RegistrationErrorEnabled=false', 'RegistrationError=0', 'UseMinPoints4Stat=false', 'MinPoints4Stat=4', 'ExportStdDevInfo=true', 'ExportDensityAtProjScale=true', 'ExportOption=0', 'UseOriginalCloud=false',
+                      'RegistrationErrorEnabled=false', 'RegistrationError=0', 'UseMinPoints4Stat=false', 'MinPoints4Stat=4', 'ExportStdDevInfo=true', 'ExportDensityAtProjScale=true', f'ProjDestIndex={proj}', 'UseOriginalCloud=false',
                       'SubsampleEnabled=false', 'UsePrecisionMaps=true', 'PM1Scale=1', 'PM2Scale=1', 'MaxThreadCount=16']) + '\n'
 def mvs_box(lo, hi, zlim=True):
     tiles = [t for t in D3.TILES if (lambda c: c[0] <= hi[0] and c[1] >= lo[0] and c[2] <= hi[1] and c[3] >= lo[1])(tile_core(t))]; Xs, Ss = [], []
@@ -84,27 +84,37 @@ def read_out(d):
     col = lambda pat: A.filter(regex=pat).iloc[:, 0].to_numpy(np.float64)
     return dict(xyz=A[['X', 'Y', 'Z']].to_numpy(np.float64) + np.array(pj['shift']), dist=col('(?i)M3C2[ _]distance'), lod=col('(?i)uncertainty'), sig=col('(?i)significant'), n1=col('(?i)Npoints_cloud1'), n2=col('(?i)Npoints_cloud2'),
                 s1=col('(?i)(SigmaN|STD)_cloud1'), s2=col('(?i)(SigmaN|STD)_cloud2'), pm=any(c.startswith('SigmaN') for c in A.columns), cols=list(A.columns))
+def proj(d, Dz, rows):
+    r = read_out(d); v = r['xyz'] - Dz['core'][rows]; return r, np.einsum('ij,ij->i', v, Dz['normal'][rows]), np.linalg.norm(v - np.einsum('ij,ij->i', v, Dz['normal'][rows])[:, None]*Dz['normal'][rows], axis=1)
+def prep_p(priors):
+    """mean1 을 얻으려고 같은 입력(하드링크)을 ProjDestIndex=0(구름 1 에 투영)으로 다시 돌릴 폴더."""
+    for prior in priors:
+        for d in sorted((CC/prior).glob('*_[12]')):
+            dp = d.parent/(d.name + 'p'); dp.mkdir(exist_ok=True)
+            for f in ('cloud1.ply', 'cloud2.ply', 'core.ply', 'prep.json'):
+                if not (dp/f).exists(): os.link(d/f, dp/f)
+            (dp/'params.txt').write_text((d/'params.txt').read_text().replace('ExportOption=0', 'ProjDestIndex=0').replace('ProjDestIndex=1', 'ProjDestIndex=0'))
+            (dp/'cc_args.txt').write_text((d/'cc_args.txt').read_text())
 def collect(priors):
     rec = {}
     for prior in priors:
-        Dz = loadz(JD/f'detect_{prior}.npz'); N = len(Dz['patch']); o = {k: np.full(N, np.nan) for k in ['dist', 'lod', 'sig', 'n1', 'n2', 's1', 's2', 'mean1', 'mean2']}; calc = np.zeros(N, np.int8); bad = 0; pmall = True
+        Dz = loadz(JD/f'detect_{prior}.npz'); N = len(Dz['patch']); o = {k: np.full(N, np.nan) for k in ['dist', 'lod', 'sig', 'n1', 'n2', 's1', 's2', 'mean1', 'mean2']}; calc = np.zeros(N, np.int8); pmall = True; perp_max = 0.; chk = []
         for d in sorted((CC/prior).glob('*_1')) + sorted((CC/prior).glob('*_2')):
-            r = read_out(d); pj = json.loads((d/'prep.json').read_text()); rows = np.array(pj['rows'])
-            if r is None: raise SystemExit(f'출력 없음 {d}')
-            pmall &= r['pm']; core = Dz['core'][rows]; nr = Dz['normal'][rows]; v = r['xyz'] - core; mean1 = np.einsum('ij,ij->i', v, nr)
-            perp = np.linalg.norm(v - mean1[:, None]*nr, axis=1); bad += int((perp > 1e-3).sum())
-            put = rows if pj['calc'] == 1 else rows
-            if pj['calc'] == 2: put = rows[np.isfinite(r['dist'])]; rr = np.isfinite(r['dist'])
-            else: rr = np.ones(len(rows), bool)
+            pj = json.loads((d/'prep.json').read_text()); rows = np.array(pj['rows'])
+            r, m2p, pe = proj(d, Dz, rows); r1, m1p, pe1 = proj(d.parent/(d.name + 'p'), Dz, rows); pmall &= r['pm'] & r1['pm']; perp_max = max(perp_max, float(pe.max()), float(pe1.max()))
+            assert np.allclose(np.nan_to_num(r['dist'], nan=-9), np.nan_to_num(r1['dist'], nan=-9), atol=1e-6), ('두 실행의 거리 다름', d)
+            mean2 = np.where(r['n2'] > 0, m2p, np.nan); mean1 = np.where(r1['n1'] > 0, m1p, np.nan); ok = np.isfinite(r['dist']) & np.isfinite(mean1) & np.isfinite(mean2)
+            if ok.any(): chk.append(np.abs(mean2[ok] - mean1[ok] - r['dist'][ok]))
+            rr = np.isfinite(r['dist']) if pj['calc'] == 2 else np.ones(len(rows), bool); put = rows[rr]
             for k in ['dist', 'lod', 'sig', 'n1', 'n2', 's1', 's2']: o[k][put] = r[k][rr]
-            o['mean1'][put] = np.where(r['n1'][rr] > 0, mean1[rr], np.nan); o['mean2'][put] = o['mean1'][put] + r['dist'][rr]; calc[put] = np.where(np.isfinite(r['dist'][rr]), pj['calc'], 0)
+            o['mean1'][put] = mean1[rr]; o['mean2'][put] = mean2[rr]; calc[put] = np.where(np.isfinite(r['dist'][rr]), pj['calc'], 0)
         det = np.where(~np.isfinite(o['dist']), 2, np.where(o['sig'] > .5, 1, 0)).astype(np.int8); detf = np.where(~np.isfinite(o['dist']), 2, np.where(np.abs(o['dist']) > 0.30, 1, 0)).astype(np.int8)   # 고정 기준 판단: CloudCompare 거리 대 0.30 m
         savez(JC/f'detect_{prior}.npz', **{k: v for k, v in o.items()}, calc=calc, detect=det, detect_fixed=detf, patch=Dz['patch'], building=Dz['building'], kind=Dz['kind'], area=Dz['area'], core=Dz['core'], normal=Dz['normal'])
-        lodf = 1.96*np.sqrt(o['s1']**2 + o['s2']**2); ok = np.isfinite(lodf) & np.isfinite(o['lod'])
-        rec[prior] = dict(precision_maps_on=bool(pmall), order_check_bad=bad, area={DET[j]: float(Dz['area'][det == j].sum()) for j in range(3)}, area_fixed={DET[j]: float(Dz['area'][detf == j].sum()) for j in range(3)},
+        lodf = 1.96*np.sqrt(o['s1']**2 + o['s2']**2); ok = np.isfinite(lodf) & np.isfinite(o['lod']); cc = np.concatenate(chk) if chk else np.zeros(1)
+        rec[prior] = dict(precision_maps_on=bool(pmall), projection_off_normal_max_m=perp_max, mean2_minus_mean1_minus_dist_abs_max=float(cc.max()), area={DET[j]: float(Dz['area'][det == j].sum()) for j in range(3)}, area_fixed={DET[j]: float(Dz['area'][detf == j].sum()) for j in range(3)},
                           lod_vs_formula_abs_diff_median=float(np.median(np.abs(o['lod'][ok] - lodf[ok]))) if ok.any() else None, lod_vs_formula_abs_diff_max=float(np.max(np.abs(o['lod'][ok] - lodf[ok]))) if ok.any() else None,
-                          second_calc_values=int((calc == 2).sum()), no_value=int((det == 2).sum()))
+                          second_calc_values=int((calc == 2).sum()), no_value=int((det == 2).sum()), no_value_cloud1_empty_area=float(Dz['area'][(det == 2) & (np.nan_to_num(o['n1']) == 0) & (np.nan_to_num(o['n2']) > 0)].sum()))
         print('COLLECT', prior, rec[prior], flush=True)
-    dump(JC/'detect_records.json', dict(at=now(), **jsafe(rec))); progress(f'덧붙임 1 3.1 CloudCompare M3C2 옮김: {json.dumps(jsafe(rec), ensure_ascii=False)[:600]}')
+    dump(JC/'detect_records.json', dict(at=now(), **jsafe(rec))); progress(f'덧붙임 1 3.1 CloudCompare M3C2 옮김(투영 고침): {json.dumps(jsafe(rec), ensure_ascii=False)[:600]}')
 if __name__ == '__main__':
-    a = sys.argv[1]; pr = sys.argv[2:] or PRIORS; {'prep': prep, 'prep2': prep2, 'collect': collect}[a](pr)
+    a = sys.argv[1]; pr = sys.argv[2:] or PRIORS; {'prep': prep, 'prep2': prep2, 'prep_p': prep_p, 'collect': collect}[a](pr)
