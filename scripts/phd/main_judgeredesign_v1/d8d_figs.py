@@ -78,17 +78,19 @@ def stage3():
         fig, axs = plt.subplots(2, 1, figsize=(9, 5), sharex=True)
         axs[0].scatter(X[:, 0], X[:, 2], s=.2, c='#555555', lw=0, rasterized=True); axs[0].set_title(f'{b} 단면(y = {ctr[1]:.1f} ± 0.25 m) 제거 전 MVS 점 {len(X):,}')
         axs[1].scatter(X[~r, 0], X[~r, 2], s=.2, c='#555555', lw=0, rasterized=True); axs[1].scatter(X[r, 0], X[r, 2], s=2, c='#A8202E', lw=0, label=f'제거 {r.sum():,}'); axs[1].legend(fontsize=6); axs[1].set_title('제거 뒤(빨강 = 제거한 점)')
-        for ax in axs: ax.set_aspect('equal')
-        save(fig, f'f6_stage3_section_{b}', dict(building=b, section_y=float(ctr[1]), points=int(len(X)), removed=int(r.sum()), rule='1~3단계 MVS 점군 넓이가 큰 건물 셋'), f'건물 범위 SOR(k = {C["stage3"]["k"][0]}, α = {C["stage3"]["alpha"][0]}) 결과, 단면 두께 0.5 m')
+        zl = (c[:, 2].min() - 5, c[:, 2].max() + 5)
+        for ax in axs: ax.set_aspect('equal'); ax.set_ylim(*zl); ax.set_ylabel('높이 z (m)')
+        axs[1].set_xlabel('x (m)')
+        save(fig, f'f6_stage3_section_{b}', dict(building=b, section_y=float(ctr[1]), points=int(len(X)), removed=int(r.sum()), rule='1~3단계 MVS 점군 넓이가 큰 건물 셋', z_range=[float(c[:, 2].min() - 5), float(c[:, 2].max() + 5)]), f'세로 범위 = 그 건물 핵심점 높이 ± 5 m(밖의 점은 안 보임). 건물 범위 SOR(k = {C["stage3"]["k"][0]}, α = {C["stage3"]["alpha"][0]}) 결과, 단면 두께 0.5 m')
 def ev():
     t1 = pd.read_csv(TD/SUB/'t1_accuracy.csv'); conds = ['MVS 점군 단독', '사전 정보 단독', '1단계', '1~2단계', '1~3단계', '고정 기준 판단', '예전 판단']
     for tau in (0.15, 0.30):
         d_ = t1[(t1.tau_m == tau)]; datas = list(dict.fromkeys(d_['data'])); fig, axs = plt.subplots(1, len(datas), figsize=(3*len(datas), 3), sharey=True)
         for ax, dn in zip(np.atleast_1d(axs), datas):
             x = d_[d_.data == dn].set_index('condition').reindex(conds); w = .27
-            for i, (mm, c) in enumerate([('accuracy_pct', '#4C72B0'), ('completeness_pct', '#DD8452'), ('F_pct', '#55A868')]): ax.bar(np.arange(len(conds)) + (i - 1)*w, x[mm], w, color=c, label=mm.split('_')[0])
-            ax.set_xticks(range(len(conds))); ax.set_xticklabels(conds, rotation=60, ha='right', fontsize=5); ax.set_title(dn); ax.set_ylim(0, 100)
-        np.atleast_1d(axs)[0].legend(fontsize=5); np.atleast_1d(axs)[0].set_ylabel('%')
+            for i, (mm, c) in enumerate([('accuracy_pct', '#4C72B0'), ('completeness_pct', '#DD8452'), ('F_pct', '#55A868')]): ax.bar(np.arange(len(conds)) + (i - 1)*w, x[mm], w, color=c, label={'accuracy_pct': '정확성', 'completeness_pct': '완전성', 'F_pct': 'F'}[mm])
+            ax.set_xticks(range(len(conds))); ax.set_xticklabels(conds, rotation=60, ha='right', fontsize=6); ax.set_title(dn); ax.set_ylim(0, 100)
+        np.atleast_1d(axs)[0].legend(fontsize=5); np.atleast_1d(axs)[0].set_ylabel('%'); fig.subplots_adjust(bottom=.33, left=.05, right=.99)
         save(fig, f'f7_t1_bars_{int(tau*100):03d}', dict(source='tables/t1_accuracy.csv', tau=tau), f'허용 오차 {tau} m. 정확성·완전성·F (%)')
     t6 = pd.read_csv(TD/SUB/'t6_detection_rate.csv'); fig, ax = plt.subplots(figsize=(5.5, 3.5)); meta = {}
     for dn, g in t6.groupby('data'):
@@ -117,8 +119,8 @@ def sections():
             p = core[i]; n_ = nr[i]; t = np.array([-n_[2], n_[0]]); t /= max(np.linalg.norm(t), 1e-9); r_ = .18; hh = 1.
             cx = [p[0] + t[0]*r_ + n_[0]*hh, p[0] - t[0]*r_ + n_[0]*hh, p[0] - t[0]*r_ - n_[0]*hh, p[0] + t[0]*r_ - n_[0]*hh, p[0] + t[0]*r_ + n_[0]*hh]; cz = [p[2] + t[1]*r_ + n_[2]*hh, p[2] - t[1]*r_ + n_[2]*hh, p[2] - t[1]*r_ - n_[2]*hh, p[2] + t[1]*r_ - n_[2]*hh, p[2] + t[1]*r_ + n_[2]*hh]
             ax.plot(cx, cz, color='#4C72B0', lw=.4, alpha=.7)
-        ax.set_aspect('equal'); ax.legend(fontsize=5, markerscale=4, loc='upper right'); ax.set_title(f'{b} 단면 y = {ctr[1]:.2f} ± 0.25 m')
-        save(fig, f'f9_section_{b}', dict(building=b, reason=reason, section_y=float(ctr[1]), surfaces=int(len(sel)), mvs_points=int(len(X)), truth_points=int(len(G))), f'{reason}. 주황 선 = 핵심점 ± L(법선 방향, 세 개마다 하나), 파랑 상자 = 원통(지름 0.36 m·앞뒤 1 m, 열두 개마다 하나)')
+        ax.set_aspect('equal'); ax.set_ylim(core[:, 2].min() - 5, core[:, 2].max() + 5); ax.set_xlim(core[:, 0].min() - 4, core[:, 0].max() + 4); ax.set_xlabel('x (m)'); ax.set_ylabel('높이 z (m)'); ax.legend(fontsize=5, markerscale=4, loc='upper left', bbox_to_anchor=(1.01, 1)); ax.set_title(f'{b} 단면 y = {ctr[1]:.2f} ± 0.25 m')
+        save(fig, f'f9_section_{b}', dict(building=b, reason=reason, section_y=float(ctr[1]), surfaces=int(len(sel)), mvs_points=int(len(X)), truth_points=int(len(G))), f'{reason}. 주황 선 = 핵심점 ± L(법선 방향, 세 개마다 하나), 파랑 상자 = 원통(지름 0.36 m·앞뒤 1 m, 열두 개마다 하나). 범위 = 단면 핵심점 ± 4 m(가로)·± 5 m(세로)')
     dump(FD/'f9_sections_choice.json', dict(at=now(), choice=why))
 if __name__ == '__main__':
     for a in (sys.argv[1:] or ['maps', 'dist', 'stage2', 'stage3', 'eval', 'sections']): {'maps': maps, 'dist': dist, 'stage2': stage2, 'stage3': stage3, 'eval': ev, 'sections': sections}[a]()

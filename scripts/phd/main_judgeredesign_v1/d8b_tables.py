@@ -23,7 +23,7 @@ def metrics_z(z, scope_mask_t=None, scope_mask_g=None):
         for tau in TAUS:
             P = 100*(d[mk] <= tau).mean() if mk.any() else np.nan; R_ = 100*(gd[gk] <= tau).mean() if gk.any() else np.nan; F = 2*P*R_/(P + R_) if np.isfinite(P) and np.isfinite(R_) and (P + R_) > 0 else np.nan
             out[(k, tau)] = dict(accuracy_pct=P, completeness_pct=R_, F_pct=F, scored_target_area_m2=mk.sum()/400, truth_points_thinned=int(gk.sum()), accurate_area_m2=(mk & (d <= tau)).sum()/400, target_area_all_m2=(z['t_kind'] == k).sum()/400,
-                               d_median_m=float(np.median(d[mk & np.isfinite(d)])) if mk.any() else np.nan, d_p90_m=float(np.percentile(d[mk & np.isfinite(d)], 90)) if mk.any() else np.nan)
+                               d_median_m=float(np.median(d[mk & np.isfinite(d)])) if (mk & np.isfinite(d)).any() else np.nan, d_p90_m=float(np.percentile(d[mk & np.isfinite(d)], 90)) if (mk & np.isfinite(d)).any() else np.nan)
     return out
 def main(split=None):
     T = Timer(); R = {}; chk = dict(at=now(), scientific_verdict=None)
@@ -91,7 +91,7 @@ def main(split=None):
             for dt in [DET[0], DET[1], DET[2], DET[3]]:
                 for col_, nm in [('detection', 'L'), ('detection_fixed', '고정 0.30 m')]:
                     m = km & (S[col_] == dt); r7.append(dict(data=dn, quantity=f'탐지 넓이({nm})', detection=dt, area_m2=A[m].sum(), area_pct=100*A[m].sum()/A[km & (src | (S[col_] == DET[3]))].sum()))
-            n_ = S['mvs_points'][km & src]; p = np.percentile(n_, [5, 25, 50, 75, 95]); r10.append(dict(data=dn, quantity='원통 안 MVS 점 수', p05=p[0], p25=p[1], median=p[2], p75=p[3], p95=p[4]))
+            n_ = S['mvs_points'][km & src]; p = np.percentile(n_, [5, 25, 50, 75, 95]) if len(n_) else [np.nan]*5; r10.append(dict(data=dn, quantity='원통 안 MVS 점 수', p05=p[0], p25=p[1], median=p[2], p75=p[3], p95=p[4]))
             r10.append(dict(data=dn, quantity='두 번째 계산에서 값이 나온 넓이 m²', value=A[km & src & (S['calculation'] == 2)].sum()))
             r10.append(dict(data=dn, quantity='3단계 뒤 점 4개 미만이 된 넓이 m²(1~3단계 MVS 점군 판정)', value=A[km & src & (S['verdict|1~3단계'] == 'MVS 점군') & (S['stage3_points_after'] < 4)].sum()))
             r10.append(dict(data=dn, quantity='3단계 뒤 점 0개(목표 없음) 넓이 m²', value=A[km & src & (S['verdict|1~3단계'] == 'MVS 점군') & ~(S['stage3_points_after'] >= 1)].sum()))

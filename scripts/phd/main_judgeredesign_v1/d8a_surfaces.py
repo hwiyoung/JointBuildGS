@@ -1,7 +1,7 @@
 """7.1절 국소 표면마다 값 표와 참값 분류(참값은 채점·평가에만). 반올림하지 않음.
 참값 분류: 국소 표면 기둥(옆 ±0.125 m, 지붕 ±10 m·벽 ±5 m, 패치 법선) 안 참값 점(gt_xyz 솎지 않음)이 그 자료 자리 ± τ 안에 4개 이상이면 맞음(앞 작업 판단 정답과 같은 규칙).
 '…와 참값의 거리' = 그 조건 목표 조각 25점 채점 거리(|t|, 잴 수 있는 점) 중앙값. 원통 안 참값 점 수 = 값이 나온 계산의 원통.
--> /out/jd/surfaces_<prior>.npz, docs tables/나/surfaces_{LoD2,ALS}.csv.gz. 사용: run.sh d8a_surfaces.py"""
+-> /out/jd/surfaces_<prior>.npz, /out/surfaces/<나|다>/surfaces_{LoD2,ALS}.csv.gz(크기 때문에 결과 폴더). 사용: run.sh d8a_surfaces.py"""
 from jd_common import *
 import pandas as pd
 import d7_score as D7
@@ -50,7 +50,7 @@ def main():
         for tau, tg in ((0.15, '015'), (0.30, '030')):
             pc = rows[f'truth_prior_pts_{tg}'] >= 4; mc = rows[f'truth_mvs_pts_{tg}'] >= 4; pc[N:] = False
             rows[f'truth_class_{tg}'] = np.where(pc & mc, '둘 다 맞음', np.where(mc, 'MVS 점군만 맞음', np.where(pc, '사전 정보만 맞음', '분류 밖: 둘 다 틀림')))
-        df = pd.DataFrame(rows); (TD/SUB).mkdir(parents=True, exist_ok=True); df.to_csv(TD/SUB/f'surfaces_{prior}.csv.gz', index=False, float_format='%.17g')
+        df = pd.DataFrame(rows); (OUT/'surfaces'/SUB).mkdir(parents=True, exist_ok=True); df.to_csv(OUT/'surfaces'/SUB/f'surfaces_{prior}.csv.gz', index=False, float_format='%.17g')
         savez(JD/f'surfaces_{prior}.npz', **{k: (v if v.dtype.kind != 'O' else v.astype(str)) for k, v in ((k, np.asarray(v)) for k, v in rows.items())})
         progress(f'7.1 국소 표면 표 {PN[prior]}: {len(df):,} 줄, {T.s():.0f} s'); print('SURF', prior, len(df), flush=True)
 if __name__ == '__main__': main()
